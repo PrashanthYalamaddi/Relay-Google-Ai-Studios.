@@ -1052,6 +1052,7 @@
   font-size: 13px;
   color: var(--hl-subtle);
 }
+.hl-footer-bottom a { color: var(--hl-ink); text-underline-offset: 3px; }
 @media (max-width: 760px) { .hl-footer-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
 
 /* Google AI Studio Side Chat (AI Chat 11 inline charts, 9 model/effort picker, 8 voice composer, 3 starter prompts) */
