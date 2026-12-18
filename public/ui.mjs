@@ -44,6 +44,9 @@ let hostedDemo = false
 let googleSignInObserver = null
 let googleButtonWidth = 0
 let googleButtonTheme = ''
+let googleButtonText = ''
+let googleNonceReady = false
+let googleInitPromise = null
 let guestShouldAddTask = false
 let board = null
 let projectId = null
@@ -455,7 +458,8 @@ function showHomeLanding(useCurtain = false, { pushRoute = true, replaceRoute = 
 }
 
 function openAuthVault(mode = 'signin', { pushRoute = true, replaceRoute = false, useCurtain = true } = {}) {
-  if (hostedDemo) mode = 'guest'
+  if (hostedDemo && !googleClientId) mode = 'guest'
+  else if (hostedDemo && !['signin', 'guest'].includes(mode)) mode = 'signin'
   if (mode !== 'guest') guestShouldAddTask = false
   if (pushRoute) navigateRoute('/login', { replace: replaceRoute, authMode: mode })
   const reveal = () => {
@@ -561,12 +565,12 @@ function wireHomeEvents() {
 function renderAuthVault() {
   vaultGlobe?.setView('india')
   $('vault-guest-note').textContent = hostedDemo
-    ? 'Explore the sample board here. Demo changes may expire.'
+    ? 'Hosted workspace sessions are temporary. Try the sample board as a guest.'
     : currentUser?.isGuest
-    ? 'Return to your private sample board.'
-    : currentUser
-      ? 'Switch from your signed-in account to a private sample board.'
-      : 'Explore a private sample board without an account.'
+      ? 'Return to your private sample board.'
+      : currentUser
+        ? 'Switch from your signed-in account to a private sample board.'
+        : 'Explore a private sample board without an account.'
   requestAnimationFrame(() => syncAllGliders(true))
 }
 
@@ -587,27 +591,39 @@ function resetAuthForms() {
 
 function setAuthMode(mode) {
   const headings = {
-    signin: ['Sign in to Relay', 'Open your team workspace.'],
-    register: ['Create an account', 'Start a workspace for your team.'],
-    join: ['Join your team', 'Enter the invite code shared by your teammate.'],
-    guest: ['Explore Relay as a guest', 'Try the Campus showcase before creating an account.']
+    signin: hostedDemo
+      ? ['Welcome to Relay', 'Continue with Google or open a temporary guest workspace.']
+      : ['Sign in to Relay', 'Open your team workspace and keep every deliverable moving.'],
+    register: ['Create your account', 'Start a shared workspace for your student squad.'],
+    join: ['Join your team', 'Enter the eight-character invite code shared by your teammate.'],
+    guest: ['Explore as a guest', 'Try the Campus showcase sample before creating an account.']
   }
-  const [title, description] = headings[mode]
+  const [title, description] = headings[mode] || headings.signin
   $('auth-vault').dataset.entry = mode
   $('vault-panel-title').textContent = title
   $('vault-panel-description').textContent = description
   showAuthError('')
-  $('auth-tabs').hidden = mode === 'guest'
+  $('auth-tabs').hidden = mode === 'guest' || hostedDemo
   for (const btn of document.querySelectorAll('#auth-tabs button[data-auth-tab]')) {
     const selected = btn.dataset.authTab === mode
     btn.setAttribute('aria-selected', String(selected))
     btn.tabIndex = selected ? 0 : -1
   }
   for (const form of $('auth-vault').querySelectorAll('.auth-form')) {
-    form.hidden = form.id !== 'panel-' + mode
+    form.hidden = hostedDemo || form.id !== 'panel-' + mode
   }
-  $('google-signin-wrap').hidden = !googleClientId || !['signin', 'register'].includes(mode)
+  const showGoogle = Boolean(googleClientId && ['signin', 'register'].includes(mode))
+  $('google-signin-wrap').hidden = !showGoogle
+  const divider = $('google-divider')
+  if (divider) divider.hidden = hostedDemo
+  const switchBtn = $('vault-switch-signin')
+  if (switchBtn) {
+    const canSignIn = !hostedDemo || Boolean(googleClientId)
+    switchBtn.hidden = mode !== 'guest' || !canSignIn
+    switchBtn.textContent = hostedDemo && googleClientId ? 'Continue with Google instead' : 'Sign in with an account'
+  }
   renderGoogleSignInButton()
+  requestAnimationFrame(() => syncGlider($('auth-tabs'), 'button[aria-selected="true"]', true))
 }
 
 function updatePasswordStrength(value) {
@@ -683,50 +699,101 @@ async function completeSignIn(user, openAddAfter = false, useCurtain = false, { 
 
 function renderGoogleSignInButton() {
   const target = $('google-signin-btn')
-  if (!googleSignInObserver || $('google-signin-wrap').hidden || $('auth-vault').hidden) return
-  const width = Math.min(400, Math.floor(target.clientWidth))
+  if (!googleSignInObserver || !googleNonceReady || $('google-signin-wrap').hidden || $('auth-vault').hidden) return
+  if (!window.google?.accounts?.id) return
+  const rawWidth = Math.floor(target.clientWidth)
+  if (!rawWidth) return
+  const width = Math.max(220, Math.min(400, rawWidth))
   const theme = isDarkTheme() ? 'filled_black' : 'outline'
-  if (!width || (width === googleButtonWidth && theme === googleButtonTheme)) return
+  const text = $('auth-vault').dataset.entry === 'register' ? 'signup_with' : 'continue_with'
+  if (width === googleButtonWidth && theme === googleButtonTheme && text === googleButtonText) return
   googleButtonWidth = width
   googleButtonTheme = theme
+  googleButtonText = text
   target.replaceChildren()
-  window.google.accounts.id.renderButton(target, { theme, size: 'large', width, text: 'continue_with', shape: 'rectangular' })
+  window.google.accounts.id.renderButton(target, {
+    theme,
+    size: 'large',
+    width,
+    text,
+    shape: 'pill',
+    logo_alignment: 'left'
+  })
 }
 
-function initGoogleSignIn() {
+function loadGoogleIdentityScript() {
+  if (window.google?.accounts?.id) return Promise.resolve()
+  const existing = document.getElementById('gis-script')
+  if (existing) {
+    return new Promise((resolve, reject) => {
+      existing.addEventListener('load', () => resolve(), { once: true })
+      existing.addEventListener('error', () => reject(new Error('load')), { once: true })
+    })
+  }
+  return new Promise((resolve, reject) => {
+    const script = document.createElement('script')
+    script.id = 'gis-script'
+    script.src = 'https://accounts.google.com/gsi/client'
+    script.async = true
+    script.defer = true
+    script.onload = () => resolve()
+    script.onerror = () => reject(new Error('load'))
+    document.head.append(script)
+  })
+}
+
+async function initGoogleSignIn() {
   if (!googleClientId || $('google-signin-wrap').hidden) return
-  if (document.getElementById('gis-script')) return
-  const script = document.createElement('script')
-  script.id = 'gis-script'
-  script.src = 'https://accounts.google.com/gsi/client'
-  script.async = true
-  script.defer = true
-  const googleError = () => {
-    const status = $('google-signin-status')
-    status.textContent = 'Google Sign-In could not load. Sign in with email or continue as a guest.'
+  if (googleNonceReady && window.google?.accounts?.id) {
+    renderGoogleSignInButton()
+    return
+  }
+  if (googleInitPromise) return googleInitPromise
+  const status = $('google-signin-status')
+  const showGoogleError = msg => {
+    status.textContent = msg || 'Google Sign-In could not load. Sign in with email or continue as a guest.'
     status.hidden = false
   }
-  script.onerror = googleError
-  script.onload = () => {
-    if (!window.google?.accounts?.id) return googleError()
-    window.google.accounts.id.initialize({
-      client_id: googleClientId,
-      callback: async resp => {
-        showAuthError('')
-        try {
-          const res = await api('auth/google', { idToken: resp.credential })
-          relayAudio.playUnlock()
-          await completeSignIn(res.user)
-        } catch (err) {
-          showAuthError(err.message)
-        }
+  googleInitPromise = (async () => {
+    try {
+      const [, nonceRes] = await Promise.all([loadGoogleIdentityScript(), api('auth/google/nonce')])
+      if (!window.google?.accounts?.id || !nonceRes?.nonce) {
+        showGoogleError()
+        return
       }
-    })
-    googleSignInObserver = new ResizeObserver(renderGoogleSignInButton)
-    googleSignInObserver.observe($('google-signin-btn'))
-    renderGoogleSignInButton()
-  }
-  document.head.append(script)
+      status.hidden = true
+      window.google.accounts.id.initialize({
+        client_id: googleClientId,
+        nonce: nonceRes.nonce,
+        ux_mode: 'popup',
+        callback: async resp => {
+          showAuthError('')
+          googleNonceReady = false
+          googleButtonWidth = 0
+          try {
+            const res = await api('auth/google', { idToken: resp.credential })
+            relayAudio.playUnlock()
+            await completeSignIn(res.user, false, true)
+          } catch (err) {
+            showAuthError(err.message)
+            initGoogleSignIn()
+          }
+        }
+      })
+      googleNonceReady = true
+      googleButtonWidth = 0
+      if (!googleSignInObserver) {
+        googleSignInObserver = new ResizeObserver(renderGoogleSignInButton)
+        googleSignInObserver.observe($('google-signin-btn'))
+      }
+      renderGoogleSignInButton()
+    } catch {
+      showGoogleError()
+    } finally {
+      googleInitPromise = null
+    }
+  })()
+  return googleInitPromise
 }
 
 function wireAuthEvents() {
@@ -766,6 +833,10 @@ function wireAuthEvents() {
   }
   $('reg-password').addEventListener('input', ev => updatePasswordStrength(ev.target.value))
   $('enter-demo').onclick = () => enterDemo(guestShouldAddTask)
+  const switchSignin = $('vault-switch-signin')
+  if (switchSignin) {
+    switchSignin.onclick = () => openAuthVault('signin', { replaceRoute: true, useCurtain: false })
+  }
 
   $('panel-signin').onsubmit = async ev => {
     ev.preventDefault()
@@ -1051,6 +1122,8 @@ function handleSignedOut() {
   if ($('cmd-palette').open) $('cmd-palette').close()
   resetAuthForms()
   studio.reset()
+  googleNonceReady = false
+  googleButtonWidth = 0
   currentUser = null
   board = null
   projectId = null
@@ -2662,6 +2735,7 @@ async function boot() {
     hostedDemo = Boolean(me.hostedDemo)
     if (hostedDemo) document.documentElement.dataset.hostedDemo = ''
     googleClientId = me.googleClientId || null
+    if (googleClientId) document.documentElement.dataset.googleAuth = ''
     if (me.user) {
       await completeSignIn(me.user, false, false, { initialPath, replaceRoute: true })
       if (initialPath === '/board') setView(activeView)

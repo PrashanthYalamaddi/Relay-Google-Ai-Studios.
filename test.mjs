@@ -1,6 +1,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { mkdtempSync, rmSync, symlinkSync, readFileSync } from 'node:fs'
+import { generateKeyPairSync, sign as cryptoSign } from 'node:crypto'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { day, summary, sample, mutate, migrateBoardV1, formatInviteCode } from './domain.mjs'
@@ -255,18 +256,19 @@ test('Server: auth sessions, guest isolation, cross-account invite join, 409 con
   const prevModel = process.env.GEMINI_MODEL
   const previousGoogleClient = process.env.GOOGLE_CLIENT_ID
   const googleClient = 'relay-test.apps.googleusercontent.com'
-  const googleToken = 'test-google-credential-001'
+  const { publicKey: gPub, privateKey: gPriv } = generateKeyPairSync('rsa', { modulusLength: 2048 })
+  const gJwk = { ...gPub.export({ format: 'jwk' }), kid: 'relay-test-kid', alg: 'RS256', use: 'sig' }
+  const signGoogleJwt = payload => {
+    const h = Buffer.from(JSON.stringify({ alg: 'RS256', typ: 'JWT', kid: gJwk.kid })).toString('base64url')
+    const p = Buffer.from(JSON.stringify(payload)).toString('base64url')
+    const s = cryptoSign('RSA-SHA256', Buffer.from(h + '.' + p), gPriv).toString('base64url')
+    return `${h}.${p}.${s}`
+  }
   const googleTransport = async url => {
-    const token = new URL(url).searchParams.get('id_token')
-    return Response.json({
-      aud: token === googleToken ? googleClient : 'other.apps.googleusercontent.com',
-      iss: 'https://accounts.google.com',
-      exp: Math.floor(Date.now() / 1000) + 60,
-      email_verified: true,
-      email: 'google-test@example.edu',
-      sub: 'test-google-account',
-      name: 'Google Test'
-    })
+    if (url === 'https://www.googleapis.com/oauth2/v3/certs') {
+      return Response.json({ keys: [gJwk] }, { headers: { 'Cache-Control': 'public, max-age=300' } })
+    }
+    return new Response('Not found', { status: 404 })
   }
   let active
   try {
@@ -291,13 +293,46 @@ test('Server: auth sessions, guest isolation, cross-account invite join, 409 con
       assert.equal((await req(p)).status, 200, `expected 200 for ${p}`)
     }
     assert.equal((await req('/login')).headers.get('cross-origin-opener-policy'), 'same-origin-allow-popups')
+    assert.equal((await req('/login')).headers.get('referrer-policy'), 'strict-origin-when-cross-origin')
     assert.equal((await (await req('/api/auth/me')).json()).googleClientId, googleClient)
+    const nowSec = Math.floor(Date.now() / 1000)
+    // Missing nonce cookie -> 401
+    assert.equal((await req('/api/auth/google', { method: 'POST', body: { idToken: signGoogleJwt({ aud: googleClient, iss: 'https://accounts.google.com', iat: nowSec, exp: nowSec + 60, nonce: 'x', email_verified: true, email: 'google-test@gmail.com', sub: 'g-1', name: 'Google Test' }) } })).status, 401)
+    // Fetch nonce cookie + wrong audience -> 401
+    const nBad = await req('/api/auth/google/nonce')
+    assert.equal(nBad.status, 200)
+    const nBadCookie = cookieFrom(nBad)
+    const { nonce: badNonce } = await nBad.json()
     assert.equal((await req('/api/auth/google', {
-      method: 'POST', body: { idToken: 'token-for-a-different-audience' }
+      method: 'POST',
+      cookie: nBadCookie,
+      body: { idToken: signGoogleJwt({ aud: 'other.apps.googleusercontent.com', iss: 'https://accounts.google.com', iat: nowSec, exp: nowSec + 60, nonce: badNonce, email_verified: true, email: 'google-test@gmail.com', sub: 'g-1', name: 'Google Test' }) }
     })).status, 401)
-    const googleSignIn = await req('/api/auth/google', { method: 'POST', body: { idToken: googleToken } })
+    // Valid RS256 signed JWT + matching nonce cookie -> 200, creates user + Campus showcase sample, clears nonce
+    const nOk = await req('/api/auth/google/nonce')
+    const nOkCookie = cookieFrom(nOk)
+    const { nonce: okNonce } = await nOk.json()
+    const validJwt = signGoogleJwt({ aud: googleClient, iss: 'https://accounts.google.com', iat: nowSec, exp: nowSec + 60, nonce: okNonce, email_verified: true, email: 'google-test@gmail.com', sub: 'g-1', name: 'Google Test' })
+    const googleSignIn = await req('/api/auth/google', { method: 'POST', cookie: nOkCookie, body: { idToken: validJwt } })
     assert.equal(googleSignIn.status, 200)
-    assert.equal((await (await req('/api/auth/me', { cookie: cookieFrom(googleSignIn) })).json()).user.name, 'Google Test')
+    const gSetCookies = googleSignIn.headers.getSetCookie ? googleSignIn.headers.getSetCookie() : [googleSignIn.headers.get('set-cookie') || '']
+    assert.ok(gSetCookies.some(c => c.startsWith('relay_google_nonce=;') || c.includes('Max-Age=0')), 'nonce cookie cleared')
+    const gCookie = gSetCookies.find(c => c.startsWith('relay_session=')).split(';')[0]
+    const gMe = await (await req('/api/auth/me', { cookie: gCookie })).json()
+    assert.equal(gMe.user.name, 'Google Test')
+    assert.equal(gMe.user.isAdmin, false)
+    const gUserBoard = await (await req('/api/board', { cookie: gCookie })).json()
+    assert.equal(gUserBoard.projects.length, 1)
+    assert.equal(summary(gUserBoard.projects[0]).percent, 40)
+    // Returning Google user with fresh nonce keeps same single project (no duplicate sample)
+    const nRet = await req('/api/auth/google/nonce')
+    const nRetCookie = cookieFrom(nRet)
+    const { nonce: retNonce } = await nRet.json()
+    assert.equal((await req('/api/auth/google', { method: 'POST', cookie: nRetCookie, body: { idToken: validJwt } })).status, 401)
+    const gRet = await req('/api/auth/google', { method: 'POST', cookie: nRetCookie, body: { idToken: signGoogleJwt({ aud: googleClient, iss: 'https://accounts.google.com', iat: nowSec, exp: nowSec + 60, nonce: retNonce, email_verified: true, email: 'google-test@gmail.com', sub: 'g-1', name: 'Google Test' }) } })
+    assert.equal(gRet.status, 200)
+    const gRetCookie = gRet.headers.getSetCookie().find(c => c.startsWith('relay_session=')).split(';')[0]
+    assert.equal((await (await req('/api/board', { cookie: gRetCookie })).json()).projects.length, 1)
     for (const p of ['/server.mjs', '/auth.mjs', '/.env', '/.local/board.json', '/.local/users.json', '/handoff.txt', '/vendor/escape-test.txt']) {
       assert.equal((await req(p)).status, 404, `expected 404 for ${p}`)
     }

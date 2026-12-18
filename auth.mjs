@@ -1,4 +1,4 @@
-import { randomBytes, randomUUID, scrypt, timingSafeEqual, createHash } from 'node:crypto'
+import { createHash, createPublicKey, randomBytes, randomUUID, scrypt, timingSafeEqual, verify } from 'node:crypto'
 import { existsSync, readFileSync, writeFileSync, renameSync, lstatSync, unlinkSync, chmodSync } from 'node:fs'
 import { join } from 'node:path'
 import { promisify } from 'node:util'
@@ -7,6 +7,7 @@ import { check } from './domain.mjs'
 const scryptAsync = promisify(scrypt)
 
 export const COOKIE_NAME = 'relay_session'
+export const GOOGLE_NONCE_COOKIE = 'relay_google_nonce'
 export const USER_SESSION_SECONDS = 7 * 24 * 60 * 60
 export const GUEST_SESSION_SECONDS = 24 * 60 * 60
 const SCRYPT_N = 32768
@@ -112,7 +113,7 @@ export function sessionLabelFromUA(ua) {
   return clean.slice(0, 80) || 'Browser'
 }
 
-export function parseSessionCookie(cookieHeader) {
+export function parseSessionCookie(cookieHeader, name = COOKIE_NAME) {
   if (typeof cookieHeader !== 'string' || !cookieHeader) return null
   const matches = []
   for (const part of cookieHeader.split(';')) {
@@ -120,15 +121,19 @@ export function parseSessionCookie(cookieHeader) {
     if (eq === -1) continue
     const k = part.slice(0, eq).trim()
     const v = part.slice(eq + 1).trim()
-    if (k === COOKIE_NAME) matches.push(v)
+    if (k === name) matches.push(v)
   }
   if (matches.length !== 1) return null
   const token = matches[0]
   return /^[A-Za-z0-9_-]{20,128}$/.test(token) ? token : null
 }
 
+export function buildCookie(name, value, maxAgeSeconds) {
+  return `${name}=${value}; HttpOnly; SameSite=Lax; Path=/; Max-Age=${maxAgeSeconds}`
+}
+
 export function buildSetCookie(token, maxAgeSeconds) {
-  return `${COOKIE_NAME}=${token}; HttpOnly; SameSite=Lax; Path=/; Max-Age=${maxAgeSeconds}`
+  return buildCookie(COOKIE_NAME, token, maxAgeSeconds)
 }
 
 export function atomicWriteJson(filePath, value) {
@@ -187,28 +192,65 @@ export function updateEnvFile(envPath, { key, model }) {
   }
 }
 
-export async function verifyGoogleIdToken(idToken, expectedClientId, transport = fetch) {
-  check(typeof idToken === 'string' && idToken.length >= 20 && idToken.length <= 4096, 'Invalid Google sign-in token.', 401)
-  const url = 'https://oauth2.googleapis.com/tokeninfo?id_token=' + encodeURIComponent(idToken)
-  let response
-  try {
-    response = await transport(url, { redirect: 'error', signal: AbortSignal.timeout(10000) })
-  } catch {
-    check(false, 'Google sign-in verification service could not be reached.', 503)
+const googleSigningKeys = new WeakMap()
+
+async function getGoogleSigningKey(kid, transport) {
+  const now = Date.now()
+  let cached = googleSigningKeys.get(transport)
+  if (!cached || cached.expiresAt <= now || (!cached.keys.has(kid) && now - cached.fetchedAt > 30000)) {
+    try {
+      const response = await transport('https://www.googleapis.com/oauth2/v3/certs', { redirect: 'error', signal: AbortSignal.timeout(7000) })
+      if (!response.ok) throw new Error('Google signing keys unavailable')
+      const { keys } = await response.json()
+      const usable = keys.filter(key => key.kty === 'RSA' && key.alg === 'RS256' && key.use === 'sig')
+      if (!usable.length) throw new Error('Google signing keys missing')
+      const maxAge = Number(response.headers.get('cache-control')?.match(/\bmax-age=(\d+)/)?.[1] ?? 300)
+      const age = Number(response.headers.get('age') ?? 0)
+      const ttl = Math.max(0, Math.min(86400, maxAge - age))
+      cached = {
+        fetchedAt: now,
+        expiresAt: now + ttl * 1000,
+        keys: new Map(usable.map(key => [key.kid, createPublicKey({ key, format: 'jwk' })]))
+      }
+      googleSigningKeys.set(transport, cached)
+    } catch {
+      check(false, 'Google sign-in verification could not be reached. Try again in a moment.', 503)
+    }
   }
-  if (!response.ok) check(false, 'Google sign-in token could not be verified.', 401)
+  return cached.keys.get(kid)
+}
+
+export async function verifyGoogleIdToken(idToken, expectedClientId, expectedNonce, transport = fetch) {
+  check(typeof idToken === 'string' && idToken.length <= 8192, 'Invalid Google sign-in token.', 401)
+  const parts = idToken.split('.')
+  check(parts.length === 3 && parts.every(part => /^[A-Za-z0-9_-]+$/.test(part)), 'Invalid Google sign-in token.', 401)
+  const [headerPart, payloadPart, signature] = parts
+  let header
   let info
   try {
-    info = await response.json()
+    header = JSON.parse(Buffer.from(headerPart, 'base64url').toString())
+    info = JSON.parse(Buffer.from(payloadPart, 'base64url').toString())
   } catch {
-    check(false, 'Google sign-in returned an unexpected response.', 503)
+    check(false, 'Invalid Google sign-in token.', 401)
   }
+  check(header?.alg === 'RS256' && typeof header.kid === 'string', 'Invalid Google sign-in token header.', 401)
+  const signingKey = await getGoogleSigningKey(header.kid, transport)
+  check(
+    signingKey && verify('RSA-SHA256', Buffer.from(headerPart + '.' + payloadPart), signingKey, Buffer.from(signature, 'base64url')),
+    'Google sign-in token signature is invalid.',
+    401
+  )
   check(info && typeof info === 'object', 'Google sign-in token is invalid.', 401)
   check(info.aud === expectedClientId, 'Google sign-in token audience does not match this server.', 401)
   check(info.iss === 'accounts.google.com' || info.iss === 'https://accounts.google.com', 'Google sign-in token issuer is invalid.', 401)
   if (info.azp !== undefined) check(info.azp === expectedClientId, 'Google sign-in token party does not match.', 401)
-  const exp = Number(info.exp)
-  check(Number.isFinite(exp) && exp > Math.floor(Date.now() / 1000), 'Google sign-in token has expired.', 401)
+  const now = Math.floor(Date.now() / 1000)
+  check(Number.isFinite(info.exp) && info.exp > now, 'Google sign-in token has expired.', 401)
+  check(Number.isFinite(info.iat) && info.iat <= now + 60, 'Google sign-in token has an invalid issue time.', 401)
+  const expectedBuf = typeof expectedNonce === 'string' && expectedNonce.length >= 16 ? Buffer.from(expectedNonce) : null
+  const actualBuf = typeof info.nonce === 'string' ? Buffer.from(info.nonce) : null
+  const nonceOk = Boolean(expectedBuf && actualBuf && expectedBuf.length === actualBuf.length && timingSafeEqual(expectedBuf, actualBuf))
+  check(nonceOk, 'Google sign-in expired. Select Continue with Google again.', 401)
   check(info.email_verified === true || info.email_verified === 'true', 'Your Google email address must be verified.', 401)
   const email = normalizeEmail(info.email)
   check(typeof info.sub === 'string' && info.sub.trim().length > 0, 'Google account identifier is missing.', 401)
@@ -410,7 +452,9 @@ export function createAuthStore(folder, { scryptCost = SCRYPT_N } = {}) {
   }
 
   function signInWithGoogleProfile(profile, ua) {
+    check(!profile.email.endsWith('@guest.invalid'), 'That email domain is reserved for guest sessions.')
     let user = users.find(u => u.googleSub === profile.sub) || null
+    let isNew = false
     if (user) {
       check(user.email === profile.email, 'Your Google email changed and does not match the linked account.', 409)
     } else {
@@ -429,9 +473,10 @@ export function createAuthStore(folder, { scryptCost = SCRYPT_N } = {}) {
       }
       users.push(user)
       saveUsers()
+      isNew = true
     }
     const issued = issueSession(user.id, ua, USER_SESSION_SECONDS)
-    return { user, ...issued }
+    return { user, isNew, ...issued }
   }
 
   function updateProfile(userId, { name: rawName, role: rawRole, color: rawColor }) {

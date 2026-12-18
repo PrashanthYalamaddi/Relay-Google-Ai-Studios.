@@ -7,7 +7,7 @@
   <meta name="color-scheme" content="dark">
   <style>html { background: var(--canvas, #000); }</style>
   <noscript><style>#launch-status { display: none; }</style></noscript>
-  <meta name="description" content="Relay is a team task tracker with live progress, an interactive 3D mechanical rack, and Gemini handoff drafts.">
+  <meta name="description" content="Relay is a team task tracker with live progress, an interactive 3D dotted globe, and Gemini handoff drafts.">
   <title>Relay | Team task tracker</title>
   <link rel="icon" href="data:,">
   <link rel="preload" href="/vendor/fonts/archivo-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin>
@@ -506,11 +506,34 @@
   </div>
 
   <main id="auth-vault" class="auth-vault" aria-labelledby="vault-panel-title" tabindex="-1" hidden>
+    <section class="vault-showcase" aria-label="Relay overview">
+      <div class="vault-globe-stage">
+        <canvas id="vault-globe-canvas" class="earth-globe-canvas" aria-label="Interactive 3D dotted Earth globe"></canvas>
+      </div>
+      <div class="vault-showcase-copy">
+        <h2>Every team task, one shared view.</h2>
+        <p>Organize projects, track IST deadlines, and review team workloads with Google Gemini without digging through side chats.</p>
+        <div class="vault-spec-row" aria-label="Core capabilities">
+          <span>IST deadlines</span>
+          <span>Google AI Studio</span>
+          <span>Invite-code teams</span>
+        </div>
+      </div>
+    </section>
+
     <section class="vault-panel">
       <div class="vault-panel-inner">
         <div class="vault-panel-head">
           <h1 id="vault-panel-title" tabindex="-1">Sign in to Relay</h1>
-          <p id="vault-panel-description">Open your team workspace.</p>
+          <p id="vault-panel-description">Open your team workspace and keep every deliverable moving.</p>
+        </div>
+
+        <p id="auth-error" class="form-alert" role="alert" hidden></p>
+
+        <div id="google-signin-wrap" class="google-signin-wrap" hidden>
+          <div id="google-signin-btn"></div>
+          <p id="google-signin-status" class="auth-hint" role="status" hidden></p>
+          <div id="google-divider" class="vault-divider" aria-hidden="true"><span>or continue with email</span></div>
         </div>
 
         <div class="seg-tabs" role="tablist" aria-label="Authentication mode" id="auth-tabs">
@@ -518,8 +541,6 @@
           <button type="button" role="tab" id="tab-register" aria-selected="false" aria-controls="panel-register" data-auth-tab="register">Create account</button>
           <button type="button" role="tab" id="tab-join" aria-selected="false" aria-controls="panel-join" data-auth-tab="join">Invite code</button>
         </div>
-
-        <p id="auth-error" class="form-alert" role="alert" hidden></p>
 
         <form id="panel-signin" class="auth-form" role="tabpanel" aria-labelledby="tab-signin">
           <label>
@@ -533,7 +554,7 @@
               <button type="button" class="pwd-toggle" aria-label="Show password">Show</button>
             </div>
           </label>
-          <button type="submit" class="primary full-btn">Sign in</button>
+          <button type="submit" class="primary full-btn">Sign in to workspace</button>
         </form>
 
         <form id="panel-register" class="auth-form" role="tabpanel" aria-labelledby="tab-register" hidden>
@@ -560,7 +581,7 @@
             <input type="checkbox" name="includeSample" checked>
             <span>Include the Campus showcase sample project</span>
           </label>
-          <button type="submit" class="primary full-btn">Create account</button>
+          <button type="submit" class="primary full-btn">Create your account</button>
         </form>
 
         <form id="panel-join" class="auth-form" role="tabpanel" aria-labelledby="tab-join" hidden>
@@ -586,21 +607,13 @@
           <button type="submit" class="primary full-btn">Create account and join</button>
         </form>
 
-        <div id="google-signin-wrap" class="google-signin-wrap" hidden>
-          <div class="vault-divider" aria-hidden="true"><span>or</span></div>
-          <div id="google-signin-btn"></div>
-          <p id="google-signin-status" class="auth-hint" role="status" hidden></p>
-        </div>
-
         <div class="vault-guest">
           <p class="auth-hint" id="vault-guest-note">Explore a private sample board without an account.</p>
           <button type="button" id="enter-demo" class="secondary full-btn demo-btn" aria-describedby="vault-guest-note">Continue as guest</button>
+          <button type="button" id="vault-switch-signin" class="ghost-btn vault-switch-btn" hidden>Sign in with an account</button>
         </div>
       </div>
     </section>
-    <div class="vault-globe-stage">
-      <canvas id="vault-globe-canvas" class="earth-globe-canvas" aria-label="Interactive 3D dotted Earth globe"></canvas>
-    </div>
   </main>
 
   <!-- WORKSPACE SHELL (full-bleed machined field console) -->

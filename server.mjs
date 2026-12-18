@@ -11,7 +11,7 @@ import {
   unlinkSync,
   linkSync
 } from 'node:fs'
-import { randomUUID, createHash } from 'node:crypto'
+import { randomUUID, randomBytes, createHash } from 'node:crypto'
 import { fileURLToPath, pathToFileURL } from 'node:url'
 import { join, dirname, sep } from 'node:path'
 import {
@@ -29,6 +29,10 @@ import {
   createAuthStore,
   publicUser,
   buildSetCookie,
+  buildCookie,
+  parseSessionCookie,
+  sha256Hex,
+  GOOGLE_NONCE_COOKIE,
   atomicWriteJson,
   readJsonOrDefault,
   updateEnvFile,
@@ -68,7 +72,7 @@ function buildCsp() {
     scriptSrc,
     connectSrc,
     frameSrc,
-    "img-src 'self' data: blob:",
+    hasGoogle ? "img-src 'self' data: blob: https://*.googleusercontent.com" : "img-src 'self' data: blob:",
     "style-src 'self' 'unsafe-inline' https://accounts.google.com",
     "font-src 'self'",
     "frame-ancestors 'self'",
@@ -426,11 +430,18 @@ export async function start({
     res.setHeader('Cache-Control', 'no-store')
     res.setHeader('X-Content-Type-Options', 'nosniff')
     res.setHeader('Content-Security-Policy', buildCsp())
-    if (process.env.GOOGLE_CLIENT_ID) res.setHeader('Cross-Origin-Opener-Policy', 'same-origin-allow-popups')
+    if (process.env.GOOGLE_CLIENT_ID) {
+      res.setHeader('Cross-Origin-Opener-Policy', 'same-origin-allow-popups')
+      res.setHeader('Referrer-Policy', 'strict-origin-when-cross-origin')
+    }
 
     function json(data, status = 200, extraHeaders = {}) {
       if (res.headersSent) return
-      if (hostedDemo && extraHeaders['Set-Cookie']) extraHeaders['Set-Cookie'] += '; Secure'
+      if (hostedDemo && extraHeaders['Set-Cookie']) {
+        extraHeaders['Set-Cookie'] = Array.isArray(extraHeaders['Set-Cookie'])
+          ? extraHeaders['Set-Cookie'].map(c => c + '; Secure')
+          : extraHeaders['Set-Cookie'] + '; Secure'
+      }
       res.writeHead(status, { 'Content-Type': 'application/json; charset=utf-8', ...extraHeaders })
       res.end(JSON.stringify(data))
     }
@@ -454,7 +465,9 @@ export async function start({
       const path = url.pathname
       const remoteKey = req.socket.remoteAddress || '127.0.0.1'
       if (hostedDemo && path.startsWith('/api/auth/')) {
-        check(['/api/auth/me', '/api/auth/guest', '/api/auth/logout', '/api/auth/sessions'].includes(path), 'Use Guest access on this demo.', 403)
+        const allowed = ['/api/auth/me', '/api/auth/guest', '/api/auth/logout', '/api/auth/sessions']
+        if (process.env.GOOGLE_CLIENT_ID) allowed.push('/api/auth/google', '/api/auth/google/nonce')
+        check(allowed.includes(path), process.env.GOOGLE_CLIENT_ID ? 'Use Google Sign-In or Guest access on this demo.' : 'Use Guest access on this demo.', 403)
       }
       const ua = req.headers['user-agent'] || ''
 
@@ -475,9 +488,19 @@ export async function start({
           const resolved = auth.resolveSession(req.headers.cookie)
           return json({
             user: resolved ? publicUser(resolved.user) : null,
-            googleClientId: hostedDemo ? null : process.env.GOOGLE_CLIENT_ID || null,
+            googleClientId: process.env.GOOGLE_CLIENT_ID || null,
             hostedDemo
           })
+        }
+
+        if (path === '/api/auth/google/nonce') {
+          check(process.env.GOOGLE_CLIENT_ID, 'Google Sign-In is not configured on this server.', 503)
+          const rawNonce = randomBytes(24).toString('base64url')
+          return json(
+            { nonce: sha256Hex(rawNonce) },
+            200,
+            { 'Set-Cookie': buildCookie(GOOGLE_NONCE_COOKIE, rawNonce, 600) }
+          )
         }
 
         if (path === '/api/auth/sessions') {
@@ -685,17 +708,34 @@ export async function start({
         if (path === '/api/auth/google') {
           const clientId = process.env.GOOGLE_CLIENT_ID
           check(clientId, 'Google Sign-In is not configured on this server.', 503)
-          const profile = await verifyGoogleIdToken(body.idToken, clientId, googleTransport)
+          const clearNonce = buildCookie(GOOGLE_NONCE_COOKIE, '', 0)
+          const rawNonce = parseSessionCookie(req.headers.cookie, GOOGLE_NONCE_COOKIE)
+          const expectedNonce = rawNonce ? sha256Hex(rawNonce) : null
+          let profile
+          try {
+            profile = await verifyGoogleIdToken(body.idToken, clientId, expectedNonce, googleTransport)
+          } catch (err) {
+            return json({ error: err.status ? err.message : 'Google sign-in could not be verified.' }, err.status || 401, { 'Set-Cookie': clearNonce })
+          }
           const prior = auth.resolveSession(req.headers.cookie)
-          const result = await serialized(() => {
-            const signed = auth.signInWithGoogleProfile(profile, ua)
-            if (prior) {
-              auth.revokeByHash(prior.tokenHash)
-              closeStreamsBySessionHash(prior.tokenHash)
-            }
-            return signed
-          })
-          return json({ user: publicUser(result.user) }, 200, { 'Set-Cookie': result.cookie })
+          let result
+          try {
+            result = await serialized(() => {
+              const signed = auth.signInWithGoogleProfile(profile, ua)
+              if (signed.isNew && !board.projects.some(p => canAccessProject(p, signed.user))) {
+                const seeded = mutate(board, { revision: board.revision, action: 'sample' }, new Date(), signed.user)
+                saveBoard(seeded)
+              }
+              if (prior) {
+                auth.revokeByHash(prior.tokenHash)
+                closeStreamsBySessionHash(prior.tokenHash)
+              }
+              return signed
+            })
+          } catch (err) {
+            return json({ error: err.status ? err.message : 'Google sign-in could not be completed.' }, err.status || 500, { 'Set-Cookie': clearNonce })
+          }
+          return json({ user: publicUser(result.user) }, 200, { 'Set-Cookie': [result.cookie, clearNonce] })
         }
 
         if (path === '/api/auth/logout') {

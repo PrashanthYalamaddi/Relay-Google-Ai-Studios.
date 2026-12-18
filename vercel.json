@@ -4,6 +4,15 @@
   "functions": {
     "api/relay.mjs": { "includeFiles": "{handoff.txt,public/**}", "maxDuration": 30 }
   },
+  "headers": [
+    {
+      "source": "/(.*)",
+      "headers": [
+        { "key": "Cross-Origin-Opener-Policy", "value": "same-origin-allow-popups" },
+        { "key": "Referrer-Policy", "value": "strict-origin-when-cross-origin" }
+      ]
+    }
+  ],
   "rewrites": [
     { "source": "/api/:path*", "destination": "/api/relay?__relay_path=api/:path*" },
     { "source": "/domain.mjs", "destination": "/api/relay?__relay_path=domain.mjs" },
