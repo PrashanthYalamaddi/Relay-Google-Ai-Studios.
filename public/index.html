@@ -1,9 +1,12 @@
 <!doctype html>
-<html lang="en" data-theme="light">
+<html lang="en" data-theme="dark">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width,initial-scale=1">
-  <meta name="theme-color" content="#ffffff">
+  <meta name="theme-color" content="#000000">
+  <meta name="color-scheme" content="dark">
+  <style>html { background: var(--canvas, #000); }</style>
+  <noscript><style>#launch-status { display: none; }</style></noscript>
   <meta name="description" content="Relay is a team task tracker with live progress, an interactive 3D mechanical rack, and Gemini handoff drafts.">
   <title>Relay | Team task tracker</title>
   <link rel="icon" href="data:,">
@@ -14,13 +17,15 @@
   <script type="module" src="/ui.mjs"></script>
 </head>
 <body>
+  <p id="launch-status" class="launch-status" role="status">Opening Relay…</p>
+  <noscript><p class="launch-status">Enable JavaScript to open Relay.</p></noscript>
   <a class="skip-link" href="#main-content">Skip to workspace</a>
   <div id="scroll-progress" class="scroll-progress" aria-hidden="true"></div>
   <div id="vault-curtain" class="vault-curtain" aria-hidden="true" hidden><span class="curtain-line"></span></div>
   <div id="studio-cursor" class="studio-cursor" aria-hidden="true"><span data-cursor-label></span></div>
 
-  <!-- ARCLIGHT-INSPIRED HOME SCREEN (bright neutral studio default, dark toggle, 100% Indian-localized & offline) -->
-    <div id="public-header" class="hl-nav-outer" data-page="home">
+  <!-- Home and sign-in navigation -->
+    <div id="public-header" class="hl-nav-outer" data-page="home" hidden>
       <nav class="hl-nav" aria-label="Primary navigation">
         <a href="/" class="hl-brand" id="hl-top-brand">
           <svg width="24" height="19" viewBox="0 0 28 22" fill="none" aria-hidden="true">
@@ -56,7 +61,7 @@
       </nav>
     </div>
 
-  <div id="home-landing" class="home-landing">
+  <div id="home-landing" class="home-landing" hidden>
     <div id="top" class="hl-hero-shell">
       <section class="hl-hero-card" aria-labelledby="hl-hero-h1">
         <canvas id="hl-hero-canvas" class="hl-chamber-canvas" aria-hidden="true"></canvas>

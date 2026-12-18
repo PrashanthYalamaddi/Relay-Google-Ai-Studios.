@@ -20,6 +20,8 @@ node --test test.mjs
 
 Home (`/`) and sign-in (`/login`) share a navigation bar with **Sign in**, **Create account**, and **Guest access**. Signed-in users can also choose **Open Board**.
 
+Relay starts in dark mode on every fresh load. Use the theme toggle to switch to light mode while browsing.
+
 - **Guest access** opens `/login?mode=guest`. Choose **Continue as guest** to open your isolated `Campus showcase` board (expires after 24 hours). If you're signed in with an account, the confirmation switches your session to the sample board.
 - **Create account** registers a local account with salted `scrypt` password hashing (`N=32768`, `r=8`, `p=1`, `timingSafeEqual` verification). The first local password account is the local administrator for Gemini API settings and inherits any legacy board projects.
 - **Sign in** authenticates with email and password and issues a 32-byte random session token stored as a SHA-256 hash in `.local/sessions.json` (`HttpOnly; SameSite=Lax` cookie, 7-day expiry).

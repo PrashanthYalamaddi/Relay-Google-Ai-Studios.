@@ -90,7 +90,6 @@ let keystrokeCounter = 0
 let homeProjKey = 'campus'
 let homeTaskId = null
 
-const lightMedia = matchMedia('(prefers-color-scheme: light)')
 const reducedMotion = () => matchMedia('(prefers-reduced-motion: reduce)').matches
 
 const current = () => board?.projects?.find(p => p.id === projectId) || null
@@ -166,16 +165,13 @@ function applyBoard(incoming) {
 
 // Theme & Sound
 function isDarkTheme() {
-  const explicit = document.documentElement.dataset.theme
-  if (explicit === 'dark') return true
-  if (explicit === 'light') return false
-  return !lightMedia.matches
+  return document.documentElement.dataset.theme !== 'light'
 }
 
 function syncThemeControls() {
   const dark = isDarkTheme()
   const meta = document.querySelector('meta[name="theme-color"]')
-  if (meta) meta.content = dark ? '#0a0c0f' : '#ffffff'
+  if (meta) meta.content = dark ? '#000000' : '#ffffff'
   for (const btn of document.querySelectorAll('.theme-toggle-btn')) {
     btn.setAttribute('aria-pressed', dark ? 'true' : 'false')
     btn.setAttribute('aria-label', dark ? 'Switch to light theme' : 'Switch to dark theme')
@@ -193,9 +189,6 @@ function syncThemeControls() {
 function toggleTheme() {
   const next = isDarkTheme() ? 'light' : 'dark'
   document.documentElement.dataset.theme = next
-  try {
-    localStorage.setItem('relay-theme', next)
-  } catch {}
   relayAudio.playClick()
   syncThemeControls()
 }
@@ -210,16 +203,8 @@ function syncSoundControls() {
 }
 
 function initPreferences() {
-  try {
-    const saved = localStorage.getItem('relay-theme')
-    if (saved === 'light' || saved === 'dark') document.documentElement.dataset.theme = saved
-    else document.documentElement.dataset.theme = 'light'
-  } catch {
-    document.documentElement.dataset.theme = 'light'
-  }
   syncThemeControls()
   syncSoundControls()
-  lightMedia.addEventListener('change', syncThemeControls)
   for (const btn of document.querySelectorAll('.theme-toggle-btn')) btn.onclick = toggleTheme
   for (const btn of document.querySelectorAll('.sound-toggle-btn')) {
     btn.onclick = () => {
@@ -458,7 +443,7 @@ function showHomeLanding(useCurtain = false, { pushRoute = true, replaceRoute = 
     $('home-landing').hidden = false
     syncPublicHeader('home')
     renderHomePreview()
-    staggerText($('hl-hero-h1'), { mode: 'words', duration: 0.42, stagger: 0.024 })
+    if ($('launch-status').hidden) staggerText($('hl-hero-h1'), { mode: 'words', duration: 0.42, stagger: 0.024 })
     const anchor = location.hash && $(location.hash.slice(1))
     if (anchor) anchor.scrollIntoView()
     else scrollToY(0, true)
@@ -501,7 +486,7 @@ function openBoardView(useCurtain = true, openAddAfter = false, { pushRoute = tr
     updateCameraPresetButtons('india')
     syncUserChrome()
     renderWorkspace()
-    animateEntrance('.hero-stage')
+    if ($('launch-status').hidden) animateEntrance('.hero-stage')
     staggerText($('telemetry-heading'), { mode: 'words', duration: 0.52, stagger: 0.04, delay: 0.12 })
     requestAnimationFrame(() => {
       syncAllGliders(true)
@@ -2652,7 +2637,7 @@ async function boot() {
   const hashView = location.hash.replace('#', '')
   if (['board', 'list', 'timeline', 'team'].includes(hashView)) activeView = hashView
 
-  await checkHealth()
+  checkHealth()
   setInterval(checkHealth, 15000)
 
   window.addEventListener('popstate', () => {
@@ -2684,4 +2669,12 @@ async function boot() {
   }
 }
 
-await boot()
+try {
+  await boot()
+  $('launch-status').hidden = true
+  document.body.classList.add('relay-open')
+} catch (error) {
+  $('launch-status').textContent = 'Relay could not open. Refresh to try again.'
+  $('launch-status').classList.add('launch-failed')
+  throw error
+}

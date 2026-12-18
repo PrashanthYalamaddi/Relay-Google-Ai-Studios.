@@ -1,4 +1,4 @@
-/* Arclight-inspired bright-studio home screen for Relay (light & dark themes, 100% offline). */
+/* Arclight-inspired home screen for Relay (dark and light themes, 100% offline). */
 /* Uses crisp neutral studio white (#F6F8FB / #FFFFFF) and vivid cobalt (#1E46DB) -- zero cream/beige. */
 
 @property --hl-beam {
@@ -25,9 +25,6 @@
   --hl-accent-soft: #2e5bff;
   --hl-accent-tint: rgba(29, 70, 232, 0.09);
   --hl-grid: rgba(11, 14, 19, 0.055);
-  --hl-pill-bg: rgba(10, 14, 22, 0.88);
-  --hl-pill-ink: #f4f6fa;
-  --hl-pill-muted: #a9b5c8;
   --hl-spot: rgba(46, 91, 255, 0.14);
   --hl-shadow: 0 28px 64px -26px rgba(8, 16, 40, 0.24), 0 6px 18px -6px rgba(8, 16, 40, 0.1);
   --hl-frame-shadow: 0 40px 96px -22px rgba(2, 6, 20, 0.62), 0 0 0 1px rgba(15, 22, 40, 0.14);
@@ -56,9 +53,6 @@
   --hl-accent-soft: #3160ff;
   --hl-accent-tint: rgba(94, 136, 255, 0.16);
   --hl-grid: rgba(236, 239, 243, 0.05);
-  --hl-pill-bg: rgba(4, 5, 8, 0.92);
-  --hl-pill-ink: #f4f6fa;
-  --hl-pill-muted: #a4b0c4;
   --hl-spot: rgba(94, 136, 255, 0.2);
   --hl-shadow: 0 32px 76px -26px rgba(0, 0, 0, 0.92), 0 6px 18px -6px rgba(0, 0, 0, 0.7);
   --hl-frame-shadow: 0 42px 100px -22px rgba(0, 0, 0, 0.95), 0 0 0 1px rgba(255, 255, 255, 0.09);
@@ -85,6 +79,9 @@
   pointer-events: none;
 }
 .hl-nav {
+  --hl-pill-bg: rgba(10, 14, 22, 0.88);
+  --hl-pill-ink: #f4f6fa;
+  --hl-pill-muted: #a9b5c8;
   pointer-events: auto;
   display: flex;
   align-items: center;
@@ -102,6 +99,7 @@
   -webkit-backdrop-filter: saturate(180%) blur(16px);
   backdrop-filter: saturate(180%) blur(16px);
 }
+:root[data-theme="dark"] .hl-nav { --hl-pill-bg: rgba(4, 5, 8, 0.92); }
 .hl-brand {
   display: inline-flex;
   align-items: center;

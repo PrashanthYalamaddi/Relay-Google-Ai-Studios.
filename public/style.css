@@ -129,6 +129,22 @@ body {
   -webkit-font-smoothing: antialiased; min-height: 100vh; min-height: 100dvh;
   width: 100%;
 }
+.launch-status {
+  position: fixed;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  color: var(--muted);
+  font-size: var(--t-ui);
+}
+#launch-status:not(.launch-failed) { animation: relay-launch-status 350ms step-end both; }
+@keyframes relay-launch-status { from { visibility: hidden; } to { visibility: visible; } }
+
+@media (prefers-reduced-motion: no-preference) {
+  body.relay-open { animation: relay-open 280ms ease-out; }
+  @keyframes relay-open { from { opacity: 0; } to { opacity: 1; } }
+}
+
 ::selection { background: var(--cobalt-fill); color: #fff; }
 h1, h2, h3, p { margin: 0; }
 h1, h2, h3 { font-family: var(--font-display); letter-spacing: -0.02em; line-height: 1.05; }
