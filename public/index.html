@@ -1,0 +1,1549 @@
+<!doctype html>
+<html lang="en" data-theme="light">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="theme-color" content="#ffffff">
+  <meta name="description" content="Relay is a team task tracker with live progress, an interactive 3D mechanical rack, and Gemini handoff drafts.">
+  <title>Relay | Team task tracker</title>
+  <link rel="icon" href="data:,">
+  <link rel="preload" href="/vendor/fonts/archivo-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="preload" href="/vendor/fonts/plus-jakarta-sans-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="stylesheet" href="/style.css">
+  <link rel="stylesheet" href="/home.css">
+  <script type="module" src="/ui.mjs"></script>
+</head>
+<body>
+  <a class="skip-link" href="#main-content">Skip to workspace</a>
+  <div id="scroll-progress" class="scroll-progress" aria-hidden="true"></div>
+  <div id="vault-curtain" class="vault-curtain" aria-hidden="true" hidden><span class="curtain-line"></span></div>
+  <div id="studio-cursor" class="studio-cursor" aria-hidden="true"><span data-cursor-label></span></div>
+
+  <!-- ARCLIGHT-INSPIRED HOME SCREEN (bright neutral studio default, dark toggle, 100% Indian-localized & offline) -->
+    <div id="public-header" class="hl-nav-outer" data-page="home">
+      <nav class="hl-nav" aria-label="Primary navigation">
+        <a href="/" class="hl-brand" id="hl-top-brand">
+          <svg width="24" height="19" viewBox="0 0 28 22" fill="none" aria-hidden="true">
+            <path d="M5 20L10.5 2H15.5L10 20H5Z" fill="currentColor"/>
+            <path d="M13.5 20L19 2H24L18.5 20H13.5Z" fill="currentColor"/>
+            <path d="M1 20L4.2 9.5H7.2L4 20H1Z" fill="currentColor" opacity="0.5"/>
+          </svg>
+          <span>Relay</span>
+        </a>
+        <ul class="hl-links">
+          <li><a href="/#hl-features">Features</a></li>
+          <li><a href="/#hl-workflow">How it works</a></li>
+          <li><a href="/#hl-stories">Workflows</a></li>
+          <li><a href="/#hl-faq">FAQ</a></li>
+        </ul>
+        <div class="hl-nav-actions">
+          <button type="button" class="hl-nav-theme theme-toggle-btn" aria-label="Switch color theme" aria-pressed="false">
+            <svg class="icon-sun" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" aria-hidden="true">
+              <circle cx="12" cy="12" r="4"/>
+              <path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M4.93 19.07l1.41-1.41M17.66 6.34l1.41-1.41"/>
+            </svg>
+            <svg class="icon-moon" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" aria-hidden="true">
+              <path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8Z"/>
+            </svg>
+          </button>
+          <a href="/login?mode=guest" id="hl-nav-guest" class="hl-nav-cta" data-enter-guest="false">Guest access</a>
+        </div>
+        <div class="hl-nav-account">
+          <a href="/login" class="hl-nav-signin" data-open-auth="signin">Sign in</a>
+          <a href="/login?mode=register" class="hl-nav-signin" data-open-auth="register">Create account</a>
+          <a href="/board" id="hl-nav-board" class="hl-nav-signin" hidden>Open Board</a>
+        </div>
+      </nav>
+    </div>
+
+  <div id="home-landing" class="home-landing">
+    <div id="top" class="hl-hero-shell">
+      <section class="hl-hero-card" aria-labelledby="hl-hero-h1">
+        <canvas id="hl-hero-canvas" class="hl-chamber-canvas" aria-hidden="true"></canvas>
+        <div class="hl-hero-copy">
+          <h1 id="hl-hero-h1" class="hl-hero-title">Work moves faster when every team task lives in one place.</h1>
+          <p class="hl-hero-sub">Relay brings Indian student squads, IST deadlines, 3D progress tracking, and Google AI Studio drafts into one local workspace, so nothing gets lost in a side chat.</p>
+          <div class="hl-hero-ctas">
+            <button type="button" class="hl-btn-white" id="hl-start-guest" data-enter-guest="false" data-magnetic>Start as Guest</button>
+            <button type="button" class="hl-btn-dark" data-open-auth="signin">Sign in</button>
+          </div>
+        </div>
+
+        <!-- Live interactive 3-pane workspace preview (shows live Campus showcase 40%, next assignment, and Add task) -->
+        <div class="hl-app-frame-outer">
+          <div class="hl-app-frame" aria-label="Interactive Campus showcase preview">
+            <aside class="hl-side">
+              <div class="hl-ws-head">
+                <span class="hl-ws-badge" aria-hidden="true">R</span>
+                <span>Udaan Squad, IST</span>
+              </div>
+              <button type="button" class="hl-side-search" data-enter-guest="false">
+                <span>Search tasks</span>
+                <kbd>Ctrl K</kbd>
+              </button>
+              <div class="hl-side-group">
+                <span class="hl-side-label">Projects</span>
+                <button type="button" class="hl-chan-btn" data-hl-proj="campus" aria-pressed="true">
+                  <span>campus-showcase</span>
+                  <span class="hl-chan-pct" id="hl-side-pct">40%</span>
+                </button>
+                <button type="button" class="hl-chan-btn" data-hl-proj="techfest" aria-pressed="false">
+                  <span>techfest-bengaluru</span>
+                  <span class="hl-chan-pct">Preview</span>
+                </button>
+                <button type="button" class="hl-chan-btn" data-hl-proj="robotics" aria-pressed="false">
+                  <span>robotics-lab-hyd</span>
+                  <span class="hl-chan-pct">Preview</span>
+                </button>
+                <button type="button" class="hl-chan-btn" data-hl-proj="placement" aria-pressed="false">
+                  <span>ai-club-pune</span>
+                  <span class="hl-chan-pct">Preview</span>
+                </button>
+              </div>
+              <div class="hl-side-group">
+                <span class="hl-side-label">Squad members</span>
+                <div class="hl-dm-row"><span class="hl-av" style="background:#1E46DB">AS</span><span>Asha</span></div>
+                <div class="hl-dm-row"><span class="hl-av" style="background:#0D9488">PR</span><span>Prashanth</span></div>
+                <div class="hl-dm-row"><span class="hl-av" style="background:#4F46E5">DE</span><span>Dev</span></div>
+                <div class="hl-dm-row"><span class="hl-av" style="background:#B45309">AN</span><span>Ananya Nair</span></div>
+              </div>
+            </aside>
+
+            <div class="hl-main-pane">
+              <div class="hl-main-head">
+                <div>
+                  <div class="hl-main-title">
+                    <span id="hl-preview-title">Campus showcase</span>
+                    <span class="hl-main-pct" id="hl-preview-pct">40%</span>
+                  </div>
+                  <p class="hl-main-sub" id="hl-preview-sub">2 of 5 tasks completed, 2 ongoing and 1 pending. Next: Rehearse the demo (Prashanth).</p>
+                </div>
+                <button type="button" class="hl-main-add" id="hl-preview-add" data-enter-guest="true">Add task</button>
+              </div>
+              <div id="hl-preview-feed" class="hl-task-feed"></div>
+            </div>
+
+            <aside class="hl-detail-pane">
+              <h4>Task details</h4>
+              <div class="hl-detail-block">
+                <span class="hl-detail-k">Selected item</span>
+                <strong class="hl-detail-v" id="hl-det-title">Rehearse the demo</strong>
+                <span class="hl-detail-v" id="hl-det-note">Run the one-minute walkthrough end to end and verify timing.</span>
+              </div>
+              <div class="hl-detail-block">
+                <span class="hl-detail-k">Owner and deadline</span>
+                <span class="hl-detail-v mono-text" id="hl-det-meta">Prashanth, Due today (IST)</span>
+              </div>
+              <div class="hl-detail-block">
+                <span class="hl-detail-k">Project progress</span>
+                <div class="hl-detail-rail" id="hl-det-rail" aria-hidden="true"></div>
+                <span class="hl-detail-k" id="hl-det-ratio">2 of 5 completed</span>
+              </div>
+              <div class="hl-detail-block">
+                <span class="hl-detail-k">Next handoff</span>
+                <span class="hl-mini-pill" id="hl-det-next">Rehearse the demo, Prashanth</span>
+              </div>
+            </aside>
+          </div>
+        </div>
+      </section>
+    </div>
+
+    <!-- Illustrative Indian campus squad strip -->
+    <section class="hl-squad-strip" aria-label="Example Indian student squad categories">
+      <div class="hl-wrap">
+        <p class="hl-squad-caption">Built for Indian college clubs, robotics labs, and hackathon squads running on IST</p>
+        <div class="hl-squad-logos" aria-hidden="true">
+          <span>Techfest Bengaluru</span>
+          <span>Robotics Lab Hyd</span>
+          <span>AI Club Pune</span>
+          <span>Design Guild Chennai</span>
+          <span>Code Cell Mumbai</span>
+          <span>Systems Hub Delhi</span>
+        </div>
+      </div>
+    </section>
+
+    <!-- Asymmetric 5-tile Bento showcase -->
+    <section id="hl-features" class="hl-sec">
+      <div class="hl-wrap">
+        <div class="hl-sec-head">
+          <h2>Built for teamwork that finishes on time</h2>
+          <p>Boards, IST timelines, 3D progress tracking, and Google AI Studio work together, so context stays attached to the deliverable it belongs to.</p>
+        </div>
+
+        <div class="hl-bento">
+          <article class="hl-bcard span-4">
+            <div class="hl-bprev">
+              <div class="hl-mini-row hl-bar-row" style="--fill:40%"><strong>campus-showcase</strong><span>2/5 completed, 40%</span></div>
+              <div class="hl-mini-row hl-bar-row" style="--fill:50%"><strong>techfest-bengaluru</strong><span>Example workspace</span></div>
+              <div class="hl-mini-row hl-bar-row" style="--fill:25%"><strong>robotics-lab-hyd</strong><span>Example workspace</span></div>
+              <div class="hl-mini-row hl-bar-row" style="--fill:75%"><strong>ai-club-pune</strong><span>Example workspace</span></div>
+            </div>
+            <div>
+              <h3>A dedicated board for every project</h3>
+              <p>Keep each hackathon track, semester capstone, or college fest committee separated so updates reach the teammates assigned to them.</p>
+            </div>
+          </article>
+
+          <article class="hl-bcard span-2">
+            <div class="hl-bprev">
+              <div class="hl-chat-item">
+                <span class="hl-av" style="background:#1E46DB">AN</span>
+                <div><strong>Ananya Nair</strong> <span class="mono-muted">09:41 IST</span><p>Should we check the auditorium projector today or Friday morning?</p></div>
+              </div>
+              <div class="hl-chat-item">
+                <span class="hl-av" style="background:#0D9488">KR</span>
+                <div><strong>Karthik Rao</strong> <span class="mono-muted">09:44 IST</span><p>Today after lab. Logged it on Relay for Dev with a due date.</p></div>
+              </div>
+              <span class="hl-mini-pill">Illustrative walkthrough</span>
+            </div>
+            <div>
+              <h3>Handoffs that stay on topic</h3>
+              <p>Replace buried WhatsApp messages with one verified owner, one status, and one clickable handoff question.</p>
+            </div>
+          </article>
+
+          <article class="hl-bcard span-2">
+            <div class="hl-bprev">
+              <div class="hl-mini-row"><strong>Search tasks or actions</strong><span>Ctrl K</span></div>
+              <div class="hl-mini-row"><strong>Rehearse the demo</strong><span>Ongoing</span></div>
+              <div class="hl-mini-row"><strong>Open AI Analyst chat</strong><span>Drawer</span></div>
+            </div>
+            <div>
+              <h3>Find any task in seconds</h3>
+              <p>Jump across projects, deliverables, views, and Google AI Studio tools straight from the command palette.</p>
+            </div>
+          </article>
+
+          <article class="hl-bcard span-2">
+            <div class="hl-bprev">
+              <svg class="hl-spark" viewBox="0 0 260 54" fill="none" aria-hidden="true">
+                <line x1="0" y1="44" x2="260" y2="44" stroke="var(--hl-line)" stroke-width="1"/>
+                <line x1="0" y1="22" x2="260" y2="22" stroke="var(--hl-line)" stroke-width="1" stroke-dasharray="3 3"/>
+                <path class="hl-spark-line" d="M4 38 C 36 34, 52 16, 86 24 C 118 32, 144 10, 178 16 C 210 22, 232 8, 256 12" stroke="var(--hl-accent)" stroke-width="2.2" stroke-linecap="round"/>
+                <path class="hl-spark-warn" d="M4 42 C 42 40, 72 36, 114 38 C 154 40, 198 30, 256 34" stroke="var(--danger)" stroke-width="1.6" stroke-linecap="round" stroke-dasharray="5 3"/>
+              </svg>
+              <div class="hl-mini-row"><strong>Total delay</strong><span>Computed in IST</span></div>
+              <div class="hl-mini-row"><strong>Redone tasks</strong><span>Reopen counter</span></div>
+              <div class="hl-mini-row"><strong>Sync globe</strong><span>Bengaluru IST hub</span></div>
+            </div>
+            <div>
+              <h3>Spot delays and rework early</h3>
+              <p>Animated line graphs track overdue items and reopened tasks from stored server records, paired with a live sync globe.</p>
+            </div>
+          </article>
+
+          <article class="hl-bcard span-2">
+            <div class="hl-bprev">
+              <div class="hl-mini-row"><strong>Password hashing</strong><span>scrypt N=32768</span></div>
+              <div class="hl-mini-row"><strong>Session cookies</strong><span>SHA-256 HttpOnly</span></div>
+              <div class="hl-mini-row"><strong>Guest access</strong><span>Isolated 24h</span></div>
+              <div class="hl-mini-row"><strong>Conflict guard</strong><span>HTTP 409 lock</span></div>
+            </div>
+            <div>
+              <h3>Private by default</h3>
+              <p>Accounts, salted hashes, and board files stay strictly on this local machine. Optional Gemini calls send only minimal selected fields.</p>
+            </div>
+          </article>
+        </div>
+      </div>
+    </section>
+
+    <!-- Alternating 3-step workflow -->
+    <section id="hl-workflow" class="hl-sec hl-flow-sec">
+      <div class="hl-wrap">
+        <div class="hl-sec-head">
+          <h2>Up and running in one afternoon</h2>
+          <p>There is no cloud setup or package install required. Bring your squad in, split tasks, and start shipping the same day.</p>
+        </div>
+
+        <div class="hl-flow-list">
+          <div class="hl-flow-row">
+            <div class="hl-flow-copy">
+              <h3>Invite your squad</h3>
+              <p>Share an eight-character invite code so teammates land inside the exact project without seeing unrelated boards.</p>
+              <ul>
+                <li>Isolated guest sandboxes for instant stage demos</li>
+                <li>Admin visibility into every connected browser tab</li>
+                <li>One-click invite code rotation by the project owner</li>
+              </ul>
+            </div>
+            <div class="hl-flow-vis">
+              <strong>Invite teammates to Campus showcase</strong>
+              <div class="hl-chip-wrap">
+                <span class="hl-chip"><span class="hl-av" style="background:#1E46DB">AS</span>Asha</span>
+                <span class="hl-chip"><span class="hl-av" style="background:#0D9488">PR</span>Prashanth</span>
+                <span class="hl-chip"><span class="hl-av" style="background:#4F46E5">DE</span>Dev</span>
+                <span class="hl-chip"><span class="hl-av" style="background:#B45309">ME</span>Meera Iyer</span>
+              </div>
+              <div class="hl-code-pill">
+                <span>127.0.0.1 / XXXX-XXXX</span>
+                <button type="button" class="hl-main-add" data-open-auth="register">Create account</button>
+              </div>
+            </div>
+          </div>
+
+          <div class="hl-flow-row rev">
+            <div class="hl-flow-copy">
+              <h3>Organize around the demo</h3>
+              <p>Switch effortlessly between Kanban Board, dense List, 7-day IST Timeline, Team workload bars, and the interactive 3D mechanical key rack.</p>
+              <ul>
+                <li>Only Completed tasks advance whole-project progress</li>
+                <li>Ongoing tasks and subtasks never inflate your percentage</li>
+                <li>Filters keep the overall project total strictly intact</li>
+              </ul>
+            </div>
+            <div class="hl-flow-vis">
+              <div class="hl-mini-kanban">
+                <div class="hl-mk-col">
+                  <strong>Pending</strong>
+                  <div class="hl-mk-card">Share the recap</div>
+                </div>
+                <div class="hl-mk-col">
+                  <strong>Ongoing</strong>
+                  <div class="hl-mk-card">Rehearse the demo</div>
+                  <div class="hl-mk-card">Test the projector</div>
+                </div>
+                <div class="hl-mk-col">
+                  <strong>Completed</strong>
+                  <div class="hl-mk-card">Design the poster</div>
+                  <div class="hl-mk-card">Confirm the venue</div>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <div class="hl-flow-row">
+            <div class="hl-flow-copy">
+              <h3>Decide and hand off with Google AI Studio</h3>
+              <p>Open the AI side drawer to ask the data analyst for inline charts, dictate notes with live voice transcripts, scan whiteboard photos, or draft the next handoff.</p>
+              <ul>
+                <li>Model picker and Low / Medium / High effort control</li>
+                <li>Exact redacted payload shown before or after every call</li>
+                <li>Clearly labelled local drafts whenever Wi-Fi is offline</li>
+              </ul>
+            </div>
+            <div class="hl-flow-vis">
+              <span class="hl-mini-pill">Google AI Studio / store: off</span>
+              <strong>Rehearse the demo, Prashanth</strong>
+              <p class="hl-main-sub">"Prashanth, what is the next step or blocker to finish Rehearse the demo before today's session?"</p>
+              <button type="button" class="hl-main-add" style="width:fit-content" data-enter-guest="false">Try in Guest workspace</button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 3-row smooth dual-direction capability marquee -->
+    <section class="hl-sec">
+      <div class="hl-wrap">
+        <div class="hl-sec-head">
+          <h2>Everything your squad needs, bundled offline</h2>
+          <p>Zero npm install and zero external CDN requests. Designed to survive crowded auditorium Wi-Fi across Bengaluru, Hyderabad, Pune, Chennai, Mumbai, and Delhi NCR.</p>
+        </div>
+      </div>
+      <div class="hl-marquee-wrap" aria-hidden="true">
+        <div class="hl-mq-left"><div class="hl-mq-seq">
+          <span>Kanban board</span><span>Sortable list</span><span>IST timeline</span><span>Workload bars</span><span>Invite codes</span><span>3D key rack</span><span>Animated vault lock</span><span>Local vault pass</span>
+          <span>Kanban board</span><span>Sortable list</span><span>IST timeline</span><span>Workload bars</span><span>Invite codes</span><span>3D key rack</span><span>Animated vault lock</span><span>Local vault pass</span>
+        </div></div>
+        <div class="hl-mq-right"><div class="hl-mq-seq">
+          <span>AI analyst charts</span><span>Voice transcript composer</span><span>Model and effort picker</span><span>Natural task capture</span><span>Whiteboard image scan</span><span>Readiness brief</span><span>Workload rebalance</span><span>Handoff drafts</span>
+          <span>AI analyst charts</span><span>Voice transcript composer</span><span>Model and effort picker</span><span>Natural task capture</span><span>Whiteboard image scan</span><span>Readiness brief</span><span>Workload rebalance</span><span>Handoff drafts</span>
+        </div></div>
+        <div class="hl-mq-slow"><div class="hl-mq-seq">
+          <span>Delay and rework graph</span><span>Bengaluru IST globe</span><span>Live cursor presence</span><span>Admin update table</span><span>SSE multi-tab sync</span><span>Command palette</span><span>Formula-safe CSV</span><span>Redacted JSON</span>
+          <span>Delay and rework graph</span><span>Bengaluru IST globe</span><span>Live cursor presence</span><span>Admin update table</span><span>SSE multi-tab sync</span><span>Command palette</span><span>Formula-safe CSV</span><span>Redacted JSON</span>
+        </div></div>
+      </div>
+    </section>
+
+    <!-- Verifiable codebase metrics (zero fabricated survey stats) -->
+    <section class="hl-sec" style="padding-top:0">
+      <div class="hl-wrap">
+        <div class="hl-stats-grid">
+          <div class="hl-stat-box"><strong>0</strong><span>npm install steps or remote CDN fonts required to run locally</span></div>
+          <div class="hl-stat-box"><strong>7</strong><span>Google AI Studio actions with inline charts and payload inspection</span></div>
+          <div class="hl-stat-box"><strong>4</strong><span>Synchronized views: Board, List, IST Timeline, and Team</span></div>
+          <div class="hl-stat-box"><strong>32,768</strong><span>scrypt cost factor protecting every local password hash</span></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Indian squad workflow scenarios (clearly labelled illustrative examples) -->
+    <section id="hl-stories" class="hl-sec hl-flow-sec">
+      <div class="hl-wrap">
+        <div class="hl-sec-head">
+          <h2>Designed around Indian campus workflows</h2>
+          <p>Illustrative examples showing how student clubs and hackathon teams organize deliverables with Relay on IST schedules.</p>
+        </div>
+
+        <div class="hl-stories-grid">
+          <article class="hl-story-featured">
+            <div class="hl-story-art">
+              <code>BENGALURU / ASIA-KOLKATA / IST / EXAMPLE WORKFLOW</code>
+            </div>
+            <div class="hl-story-body">
+              <span class="hl-mini-pill">Featured workflow example</span>
+              <h3>Techfest Bengaluru stage and AV squad</h3>
+              <p>Ananya Nair, Karthik Rao, Dev, and Meera Iyer keep poster export, auditorium seating, projector HDMI checks, and demo rehearsal on one shared board. The local admin checks the Connected Systems table before going on stage to verify every volunteer laptop holds the latest revision.</p>
+              <span class="mono-muted">Illustrative scenario for Challenge 04 presentation</span>
+            </div>
+          </article>
+
+          <article class="hl-story-card">
+            <h4>Robotics Lab, Hyderabad</h4>
+            <p>Track CAD handoffs, PCB testing, and firmware checkpoints with checklist subtasks that never skew whole-project completion until the assembly is signed off.</p>
+            <div class="hl-story-meta"><span class="hl-av" style="background:#0D9488">RK</span><span>Rohan Kulkarni, Electronics lead (example)</span></div>
+          </article>
+
+          <article class="hl-story-card">
+            <h4>AI Club, Pune</h4>
+            <p>Snap a photo of a whiteboard sprint list or dictate action items using the AI Studio side chat, inspect every extracted task, and apply them in one batch.</p>
+            <div class="hl-story-meta"><span class="hl-av" style="background:#4F46E5">SR</span><span>Sneha Reddy, Workshop coordinator (example)</span></div>
+          </article>
+
+          <article class="hl-story-card">
+            <h4>Placement Cell, Chennai</h4>
+            <p>Use isolated project invite codes so separate recruiter panels never mix, track reopened edits on the rework graph, and export formula-safe CSV reports.</p>
+            <div class="hl-story-meta"><span class="hl-av" style="background:#B45309">VD</span><span>Vikram Deshmukh, Student coordinator (example)</span></div>
+          </article>
+        </div>
+      </div>
+    </section>
+
+    <!-- FAQ -->
+    <section id="hl-faq" class="hl-sec hl-flow-sec">
+      <div class="hl-wrap">
+        <div class="hl-faq-grid">
+          <div class="hl-sec-head left" style="margin-bottom:0">
+            <h2>Questions, answered</h2>
+            <p>Every answer below matches how this local Node server behaves right now.</p>
+          </div>
+          <div class="hl-faq-list">
+            <details open>
+              <summary>How does progress work?</summary>
+              <p>Progress divides completed tasks by all tasks in the active project and rounds to the nearest whole percent. Ongoing tasks and subtasks do not change that percentage, and filters never alter the overall total.</p>
+            </details>
+            <details>
+              <summary>Who can see a local board?</summary>
+              <p>Relay stores projects, salted scrypt password hashes, and hashed session tokens in local files inside this server. Each account sees only projects it created or joined through an invite code. Guest sandboxes stay isolated.</p>
+            </details>
+            <details>
+              <summary>What is sent to Google Gemini?</summary>
+              <p>Nothing leaves your machine until you invoke a handoff or AI Studio action. With a Gemini API key configured by the local admin, Relay sends only minimal selected fields with storage turned off and displays the redacted payload.</p>
+            </details>
+            <details>
+              <summary>What happens when Wi-Fi fails?</summary>
+              <p>Keep the local Node server running. All Three.js, GSAP, and font assets are bundled locally, so every board feature continues working offline. Text AI tools return clearly labelled local drafts; image scanning reports unavailable until a live key and connection return.</p>
+            </details>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Bottom rounded luminous CTA card -->
+    <section class="hl-sec">
+      <div class="hl-wrap">
+        <div class="hl-cta-card">
+          <canvas id="hl-cta-canvas" class="hl-chamber-canvas" aria-hidden="true"></canvas>
+          <h2>Give your team one place to ship.</h2>
+          <p>Explore the Campus showcase as a guest, or sign in to your team workspace.</p>
+          <div class="hl-hero-ctas">
+            <button type="button" class="hl-btn-white" data-enter-guest="false" data-magnetic>Start as Guest</button>
+            <button type="button" class="hl-btn-dark" data-open-auth="register">Create free account</button>
+          </div>
+        </div>
+
+        <footer class="hl-footer">
+          <div class="hl-footer-grid">
+            <div class="hl-footer-brand">
+              <div class="brand">
+                <svg class="brand-mark" width="24" height="19" viewBox="0 0 28 22" fill="none" aria-hidden="true">
+                  <path d="M5 20L10.5 2H15.5L10 20H5Z" fill="currentColor"/>
+                  <path d="M13.5 20L19 2H24L18.5 20H13.5Z" fill="currentColor"/>
+                  <path d="M1 20L4.2 9.5H7.2L4 20H1Z" fill="currentColor" opacity="0.45"/>
+                </svg>
+                <span class="logo-text">Relay</span>
+              </div>
+              <p>Team task tracking built for Indian college squads and HACK DAY 2026, anchored to Asia/Kolkata time.</p>
+            </div>
+            <div class="hl-footer-col">
+              <h4>Product</h4>
+              <a href="#hl-features">Features</a>
+              <a href="#hl-workflow">How it works</a>
+              <a href="#hl-stories">Workflows</a>
+              <a href="#hl-faq">FAQ</a>
+            </div>
+            <div class="hl-footer-col">
+              <h4>Workspace</h4>
+              <button type="button" data-enter-guest="false">Enter as Guest</button>
+              <button type="button" data-open-auth="signin">Sign in</button>
+              <button type="button" data-open-auth="register">Create account</button>
+              <button type="button" data-open-auth="join">Join with code</button>
+            </div>
+            <div class="hl-footer-col">
+              <h4>Technology</h4>
+              <a href="#hl-faq">Progress math</a>
+              <a href="#hl-faq">Local security</a>
+              <a href="#hl-faq">Gemini payload</a>
+              <a href="#hl-faq">Offline behavior</a>
+            </div>
+          </div>
+          <div class="hl-footer-bottom">
+            <span>Relay for HACK DAY 2026, Challenge 04. Runs locally on 127.0.0.1 with Node.js.</span>
+            <span>Deadlines anchored to Asia/Kolkata (IST).</span>
+          </div>
+        </footer>
+      </div>
+    </section>
+  </div>
+
+  <main id="auth-vault" class="auth-vault" aria-labelledby="vault-panel-title" tabindex="-1" hidden>
+    <section class="vault-panel">
+      <div class="vault-panel-inner">
+        <div class="vault-panel-head">
+          <h1 id="vault-panel-title" tabindex="-1">Sign in to Relay</h1>
+          <p id="vault-panel-description">Open your team workspace.</p>
+        </div>
+
+        <div class="seg-tabs" role="tablist" aria-label="Authentication mode" id="auth-tabs">
+          <button type="button" role="tab" id="tab-signin" aria-selected="true" aria-controls="panel-signin" data-auth-tab="signin">Sign in</button>
+          <button type="button" role="tab" id="tab-register" aria-selected="false" aria-controls="panel-register" data-auth-tab="register">Create account</button>
+          <button type="button" role="tab" id="tab-join" aria-selected="false" aria-controls="panel-join" data-auth-tab="join">Invite code</button>
+        </div>
+
+        <p id="auth-error" class="form-alert" role="alert" hidden></p>
+
+        <form id="panel-signin" class="auth-form" role="tabpanel" aria-labelledby="tab-signin">
+          <label>
+            <span>Email address</span>
+            <input type="email" name="email" autocomplete="email" required placeholder="prashanth@college.edu.in">
+          </label>
+          <label>
+            <span>Password</span>
+            <div class="pwd-wrap">
+              <input type="password" name="password" autocomplete="current-password" required placeholder="Enter your password">
+              <button type="button" class="pwd-toggle" aria-label="Show password">Show</button>
+            </div>
+          </label>
+          <button type="submit" class="primary full-btn">Sign in</button>
+        </form>
+
+        <form id="panel-register" class="auth-form" role="tabpanel" aria-labelledby="tab-register" hidden>
+          <label>
+            <span>Display name</span>
+            <input type="text" name="name" autocomplete="name" maxlength="36" required placeholder="Prashanth">
+          </label>
+          <label>
+            <span>Email address</span>
+            <input type="email" name="email" autocomplete="email" required placeholder="prashanth@college.edu.in">
+          </label>
+          <label>
+            <span>Password (minimum 8 characters)</span>
+            <div class="pwd-wrap">
+              <input type="password" name="password" id="reg-password" autocomplete="new-password" minlength="8" maxlength="128" required placeholder="Create a strong password">
+              <button type="button" class="pwd-toggle" aria-label="Show password">Show</button>
+            </div>
+            <div class="strength-meter" id="pwd-strength" aria-live="polite">
+              <div class="strength-bars" aria-hidden="true"><span></span><span></span><span></span><span></span></div>
+              <span class="strength-text">Enter at least 8 characters</span>
+            </div>
+          </label>
+          <label class="checkbox-row">
+            <input type="checkbox" name="includeSample" checked>
+            <span>Include the Campus showcase sample project</span>
+          </label>
+          <button type="submit" class="primary full-btn">Create account</button>
+        </form>
+
+        <form id="panel-join" class="auth-form" role="tabpanel" aria-labelledby="tab-join" hidden>
+          <label>
+            <span>Workspace invite code</span>
+            <input type="text" name="inviteCode" class="mono-input" maxlength="12" required placeholder="XXXX-XXXX">
+          </label>
+          <label>
+            <span>Your display name</span>
+            <input type="text" name="name" maxlength="36" required placeholder="Asha">
+          </label>
+          <label>
+            <span>Email address</span>
+            <input type="email" name="email" autocomplete="email" required placeholder="asha@college.edu.in">
+          </label>
+          <label>
+            <span>Password</span>
+            <div class="pwd-wrap">
+              <input type="password" name="password" autocomplete="new-password" minlength="8" maxlength="128" required placeholder="Minimum 8 characters">
+              <button type="button" class="pwd-toggle" aria-label="Show password">Show</button>
+            </div>
+          </label>
+          <button type="submit" class="primary full-btn">Create account and join</button>
+        </form>
+
+        <div id="google-signin-wrap" class="google-signin-wrap" hidden>
+          <div class="vault-divider" aria-hidden="true"><span>or</span></div>
+          <div id="google-signin-btn"></div>
+          <p id="google-signin-status" class="auth-hint" role="status" hidden></p>
+        </div>
+
+        <div class="vault-guest">
+          <p class="auth-hint" id="vault-guest-note">Explore a private sample board without an account.</p>
+          <button type="button" id="enter-demo" class="secondary full-btn demo-btn" aria-describedby="vault-guest-note">Continue as guest</button>
+        </div>
+      </div>
+    </section>
+    <div class="vault-globe-stage">
+      <canvas id="vault-globe-canvas" class="earth-globe-canvas" aria-label="Interactive 3D dotted Earth globe"></canvas>
+    </div>
+  </main>
+
+  <!-- WORKSPACE SHELL (full-bleed machined field console) -->
+  <div id="workspace-shell" class="workspace-shell" hidden>
+    <header class="site-header hl-nav">
+      <div class="header-left">
+        <a href="/" id="ws-home-link" class="brand" aria-label="Return to Relay home">
+          <svg class="brand-mark" width="24" height="19" viewBox="0 0 28 22" fill="none" aria-hidden="true">
+            <path d="M5 20L10.5 2H15.5L10 20H5Z" fill="currentColor"/>
+            <path d="M13.5 20L19 2H24L18.5 20H13.5Z" fill="currentColor"/>
+            <path d="M1 20L4.2 9.5H7.2L4 20H1Z" fill="currentColor" opacity="0.45"/>
+          </svg>
+          <span class="logo-text">Relay</span>
+        </a>
+        <select aria-label="Switch project" id="projects" class="project-select"></select>
+        <button type="button" id="newProject" class="ghost-btn">New project</button>
+        <button type="button" id="returnSample" class="ghost-btn" hidden>Open sample</button>
+      </div>
+
+      <div class="header-right">
+        <span id="presence-readout" class="presence-readout" aria-live="polite">1 tab connected</span>
+        <button type="button" id="cmd-trigger" class="cmd-btn" aria-label="Open command palette">
+          <span>Search</span>
+          <kbd>Ctrl K</kbd>
+        </button>
+        <button type="button" id="insights-jump" class="ghost-btn">Insights</button>
+        <button type="button" id="why-jump" class="ghost-btn">Why Relay</button>
+        <button type="button" id="ai-studio-btn" class="studio-btn" data-magnetic>AI Studio</button>
+        <button type="button" class="icon-btn sound-toggle-btn" aria-label="Toggle mechanical sound" aria-pressed="false">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="square" aria-hidden="true">
+            <path d="M11 5L6 9H2v6h4l5 4V5Z"/>
+            <path class="sound-waves" d="M15.5 8.5a5 5 0 0 1 0 7M19 5a10 10 0 0 1 0 14"/>
+            <path class="sound-mute" d="M22 9l-6 6M16 9l6 6"/>
+          </svg>
+          <span class="sound-label">Sound off</span>
+        </button>
+        <button type="button" class="icon-btn theme-toggle-btn" aria-label="Switch color theme" aria-pressed="true">
+          <svg class="icon-sun" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" aria-hidden="true">
+            <circle cx="12" cy="12" r="4"/>
+            <path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M4.93 19.07l1.41-1.41M17.66 6.34l1.41-1.41"/>
+          </svg>
+          <svg class="icon-moon" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" aria-hidden="true">
+            <path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8Z"/>
+          </svg>
+          <span class="theme-label">Light</span>
+        </button>
+        <button type="button" id="profile-btn" class="avatar-btn" aria-label="Open profile and security">
+          <span id="avatar-chip" class="avatar-chip">GR</span>
+          <span id="avatar-name" class="avatar-name">Guest</span>
+        </button>
+      </div>
+
+      <button type="button" id="mobile-menu-btn" class="mobile-menu-btn" aria-label="Open workspace menu" aria-expanded="false">Menu</button>
+    </header>
+
+    <div id="mobile-menu" class="mobile-menu" hidden>
+      <a href="/" id="mm-home" class="mm-link">Home screen</a>
+      <button type="button" id="mm-new-project">New project</button>
+      <button type="button" id="mm-return-sample" hidden>Open sample</button>
+      <button type="button" id="mm-cmd">Command palette</button>
+      <button type="button" id="mm-insights">Insights and network</button>
+      <button type="button" id="mm-why">Why Relay</button>
+      <button type="button" id="mm-ai">AI Studio</button>
+      <button type="button" id="mm-sound">Toggle sound</button>
+      <button type="button" id="mm-theme">Toggle theme</button>
+      <button type="button" id="mm-profile">Profile and security</button>
+    </div>
+
+    <main id="main-content">
+      <!-- Empty workspace state (when user has 0 projects) -->
+      <section id="no-project-state" class="no-project-state" hidden>
+        <h1>Start your first team project</h1>
+        <p>Create a named project from scratch, generate the Campus showcase sample, or enter an invite code from a teammate.</p>
+        <div class="hero-actions">
+          <button type="button" id="np-create" class="primary">New project</button>
+          <button type="button" id="np-sample" class="secondary">Create sample copy</button>
+          <button type="button" id="np-join" class="secondary">Join with code</button>
+        </div>
+      </section>
+
+      <div id="active-project-area">
+        <!-- HERO INSTRUMENT STAGE -->
+        <section class="hero-stage" aria-label="Project progress">
+          <div class="hero-left">
+            <div class="reveal-mask"><h1 id="title" class="project-title">Campus showcase</h1></div>
+            <div class="reveal-mask">
+              <div class="numeral-wrap">
+                <strong id="percent" class="numeral">0%</strong>
+              </div>
+            </div>
+            <p id="fraction" class="fraction-line" aria-live="polite" data-stagger>Loading your workspace now.</p>
+
+            <div id="meter" class="meter-block" role="progressbar" aria-label="Completed tasks" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" data-stagger>
+              <div class="seg-rail" id="hero-rail"></div>
+              <div class="rail-scale" aria-hidden="true">
+                <span>0</span><span>25</span><span>50</span><span>75</span><span>100</span>
+              </div>
+              <span class="meter-sweep" aria-hidden="true"></span>
+            </div>
+
+            <div id="hero-stats" class="hero-stats" aria-label="Project task counts" data-stagger>
+              <div class="stat-cell" data-tone="done" data-spotlight>
+                <strong class="stat-val" id="stat-done">0</strong>
+                <span class="stat-label">Completed</span>
+              </div>
+              <div class="stat-cell" data-tone="ongoing" data-spotlight>
+                <strong class="stat-val" id="stat-ongoing">0</strong>
+                <span class="stat-label">Ongoing</span>
+              </div>
+              <div class="stat-cell" data-tone="pending" data-spotlight>
+                <strong class="stat-val" id="stat-pending">0</strong>
+                <span class="stat-label">Pending</span>
+              </div>
+              <div class="stat-cell" data-tone="overdue" data-nonzero="false" data-spotlight>
+                <strong class="stat-val" id="stat-overdue">0</strong>
+                <span class="stat-label">Overdue</span>
+              </div>
+            </div>
+
+            <div class="hero-actions" data-stagger>
+              <button type="button" id="add" class="primary" data-magnetic>Add task</button>
+              <button type="button" id="member" class="secondary">Add member</button>
+              <button type="button" id="hero-ai-btn" class="ghost-btn">Open AI Studio</button>
+            </div>
+          </div>
+
+          <div class="hero-right">
+            <div class="hero-globe-stage" id="hero-console-slot">
+              <canvas id="hero-globe-canvas" class="earth-globe-canvas" aria-label="Interactive 3D project task globe"></canvas>
+            </div>
+            <div class="console-bar">
+              <div class="camera-presets" role="group" aria-label="Globe viewpoint">
+                <button type="button" data-cam="india" aria-pressed="true">India</button>
+                <button type="button" data-cam="global" aria-pressed="false">Global</button>
+                <button type="button" data-cam="focus" aria-pressed="false">Focus</button>
+                <button type="button" id="cam-reset">Reset</button>
+              </div>
+              <p id="caption" class="console-caption" aria-live="polite">Drag to spin the globe or click a pin to inspect its task.</p>
+            </div>
+            <div class="inspector-bar" id="inspector-bar">
+              <div class="inspector-info">
+                <span class="inspector-title" id="insp-title">No task selected yet</span>
+                <span class="inspector-meta" id="insp-meta">Select any globe pin or task row to inspect details.</span>
+              </div>
+              <div class="inspector-actions" id="insp-actions" hidden>
+                <select id="insp-status" aria-label="Selected task status"></select>
+                <button type="button" id="insp-open" class="ghost-btn">Details</button>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- NEXT HANDOFF STRIP -->
+        <section class="handoff-strip" aria-labelledby="handoff-heading" data-spotlight>
+          <div class="handoff-head">
+            <div class="handoff-lead">
+              <h2 id="handoff-heading">Next handoff</h2>
+              <div id="next" class="next-facts">Checking open assignments for this project.</div>
+              <div id="handoff-beam" class="handoff-beam" aria-hidden="true">
+                <span class="beam-node" id="beam-task"></span>
+                <svg class="beam-svg" viewBox="0 0 120 16" preserveAspectRatio="none">
+                  <line x1="2" y1="8" x2="118" y2="8" class="beam-track"/>
+                  <line x1="2" y1="8" x2="118" y2="8" class="beam-pulse"/>
+                </svg>
+                <span class="beam-node beam-owner" id="beam-owner"></span>
+              </div>
+              <p id="privacy" class="privacy">When Gemini is enabled, only the chosen task title, owner, status and deadline are sent after you ask for a draft.</p>
+            </div>
+            <div class="handoff-controls">
+              <div class="tone-group" role="group" aria-label="Handoff draft tone" id="tone-group">
+                <button type="button" data-tone="friendly" aria-pressed="true">Friendly</button>
+                <button type="button" data-tone="direct" aria-pressed="false">Direct</button>
+                <button type="button" data-tone="checkin" aria-pressed="false">Check-in</button>
+              </div>
+              <button type="button" id="prepare" class="secondary" data-magnetic disabled>Prepare handoff</button>
+              <span id="ai-mode" class="ai-mode-line">Local draft mode</span>
+            </div>
+          </div>
+
+          <div id="draft-box" class="draft-box" hidden aria-live="polite">
+            <div class="draft-bar">
+              <div class="draft-meta">
+                <strong id="draft-mode" class="draft-mode"></strong>
+                <span id="draft-reason" class="draft-reason"></span>
+              </div>
+              <div class="draft-actions">
+                <button type="button" id="read-draft" class="ghost-btn" hidden>Read aloud</button>
+                <button type="button" id="copy-draft" class="ghost-btn" hidden>Copy draft</button>
+                <button type="button" id="dismiss-draft" class="ghost-btn">Dismiss</button>
+              </div>
+            </div>
+            <p id="draft-facts" class="draft-facts" hidden></p>
+            <p id="draft-text" class="draft-text" role="status"></p>
+            <details id="draft-payload-wrap" class="payload-details" hidden>
+              <summary>Inspect exact payload fields</summary>
+              <pre id="draft-payload"></pre>
+            </details>
+          </div>
+        </section>
+
+        <!-- WORKSPACE VIEWS -->
+        <section class="workspace-views" aria-labelledby="views-heading">
+          <div class="views-bar">
+            <div class="views-tabs-wrap">
+              <h2 id="views-heading" class="sr-only">Workspace views</h2>
+              <div class="view-tabs" role="tablist" aria-label="Project views" id="view-tabs">
+                <button type="button" role="tab" data-view="board" aria-selected="true" aria-controls="view-board">Board</button>
+                <button type="button" role="tab" data-view="list" aria-selected="false" aria-controls="view-list">List</button>
+                <button type="button" role="tab" data-view="timeline" aria-selected="false" aria-controls="view-timeline">Timeline</button>
+                <button type="button" role="tab" data-view="team" aria-selected="false" aria-controls="view-team">Team</button>
+              </div>
+            </div>
+            <div class="filter-controls" id="filter-controls">
+              <input type="search" id="search-input" aria-label="Search tasks" placeholder="Filter tasks..." class="search-input">
+              <select aria-label="Filter tasks by owner" id="filter"></select>
+              <select aria-label="Filter tasks by status" id="statusFilter">
+                <option value="">All statuses</option>
+                <option value="open">Open tasks</option>
+                <option value="Pending">Pending</option>
+                <option value="Ongoing">Ongoing</option>
+                <option value="Completed">Completed</option>
+              </select>
+              <select aria-label="Filter tasks by priority" id="priorityFilter">
+                <option value="">All priorities</option>
+                <option value="High">High</option>
+                <option value="Normal">Normal</option>
+                <option value="Low">Low</option>
+              </select>
+              <select aria-label="Sort tasks" id="sortSelect">
+                <option value="manual">Order added</option>
+                <option value="due">Due date</option>
+                <option value="priority">Priority</option>
+                <option value="owner">Owner</option>
+                <option value="status">Status</option>
+              </select>
+            </div>
+          </div>
+
+          <div id="filter-bar" class="filter-bar" hidden>
+            <span id="filter-count"></span>
+            <button type="button" id="clear-filters" class="ghost-btn">Clear filters</button>
+          </div>
+
+          <p id="notice" class="notice" role="status" aria-live="polite"></p>
+
+          <!-- 1. Board (Kanban) -->
+          <div id="view-board" class="view-pane board-grid" role="tabpanel">
+            <div class="board-col" data-drop-status="Pending">
+              <div class="board-col-head">
+                <h3>Pending</h3>
+                <span class="col-count" id="count-Pending">0</span>
+              </div>
+              <div class="board-col-body" id="col-Pending"></div>
+            </div>
+            <div class="board-col" data-drop-status="Ongoing">
+              <div class="board-col-head">
+                <h3>Ongoing</h3>
+                <span class="col-count" id="count-Ongoing">0</span>
+              </div>
+              <div class="board-col-body" id="col-Ongoing"></div>
+            </div>
+            <div class="board-col" data-drop-status="Completed">
+              <div class="board-col-head">
+                <h3>Completed</h3>
+                <span class="col-count" id="count-Completed">0</span>
+              </div>
+              <div class="board-col-body" id="col-Completed"></div>
+            </div>
+          </div>
+
+          <!-- 2. List (Swiss dense table) -->
+          <div id="view-list" class="view-pane" role="tabpanel" hidden>
+            <div class="list-row list-headings" aria-hidden="true">
+              <span>Task</span>
+              <span>Owner</span>
+              <span>Priority</span>
+              <span>Due date</span>
+              <span>Status</span>
+              <span></span>
+            </div>
+            <div id="list"></div>
+          </div>
+
+          <!-- 3. Timeline (Asia/Kolkata horizon) -->
+          <div id="view-timeline" class="view-pane timeline-pane" role="tabpanel" hidden>
+            <div class="timeline-head">
+              <p class="timeline-note" id="timeline-note">Grouped by Asia/Kolkata calendar dates.</p>
+              <div class="timeline-nav">
+                <button type="button" id="tl-prev" class="ghost-btn" aria-label="Previous week">← Prev</button>
+                <button type="button" id="tl-today" class="ghost-btn">Today</button>
+                <button type="button" id="tl-next" class="ghost-btn" aria-label="Next week">Next →</button>
+              </div>
+            </div>
+            <div id="timeline-grid" class="timeline-grid"></div>
+          </div>
+
+          <!-- 4. Team (Workload, Invite Code, Activity) -->
+          <div id="view-team" class="view-pane team-grid" role="tabpanel" hidden>
+            <div class="team-col">
+              <div class="team-col-head">
+                <h3>Member workload</h3>
+                <button type="button" id="team-add-member" class="secondary">Add member</button>
+              </div>
+              <div id="team-workload" class="workload-list"></div>
+
+              <div class="invite-block" id="invite-block">
+                <h3>Workspace invite code</h3>
+                <p id="invite-desc">Share this eight-character code so a teammate can join this project on this server.</p>
+                <div class="invite-code-row" id="invite-code-row">
+                  <code id="invite-code-display" class="invite-code"></code>
+                  <button type="button" id="copy-invite" class="secondary">Copy code</button>
+                  <button type="button" id="rotate-invite" class="ghost-btn">Rotate code</button>
+                </div>
+                <form id="inline-join-form" class="inline-join-form">
+                  <label class="sr-only" for="inline-join-input">Join another project by code</label>
+                  <input type="text" id="inline-join-input" class="mono-input" maxlength="12" placeholder="Join code (XXXX-XXXX)">
+                  <button type="submit" class="ghost-btn">Join project</button>
+                </form>
+              </div>
+            </div>
+            <div class="team-col">
+              <div class="team-col-head">
+                <h3>Activity log</h3>
+                <span class="mono-muted" id="activity-count"></span>
+              </div>
+              <div id="activity-list" class="activity-list"></div>
+            </div>
+          </div>
+        </section>
+
+        <!-- TELEMETRY, DELAY GRAPH, LIVE GLOBE & ADMIN SYSTEM FRESHNESS -->
+        <section id="telemetry-band" class="telemetry-band" aria-labelledby="telemetry-heading">
+          <div class="telemetry-intro">
+            <div class="telemetry-headline-wrap">
+              <h2 id="telemetry-heading" class="telemetry-title">Deliver every milestone with zero guesswork.</h2>
+              <p class="telemetry-sub">Live metrics computed from stored project tasks, recorded rework events, and active Server-Sent Event connections.</p>
+            </div>
+            <div class="cursor-text-box" id="cursor-text-stage" data-spotlight>
+              <span class="cursor-phrase" id="cursor-phrase">1 active session</span>
+              <p class="cursor-note" id="cursor-note">Only your tab is connected right now.</p>
+            </div>
+          </div>
+
+          <div class="telemetry-grid">
+            <!-- Smooth animated line graph (delay & rework) -->
+            <div class="telemetry-pane" data-spotlight>
+              <div class="tp-head">
+                <div>
+                  <h3>Delay and rework</h3>
+                  <p class="tp-sub" id="graph-caption">Cumulative tasks due across the 7-day window versus completed and overdue items.</p>
+                </div>
+                <div class="seg-tabs graph-tabs" role="tablist" aria-label="Graph series" id="graph-tabs">
+                  <button type="button" role="tab" data-graph-mode="delay" aria-selected="true">Delay</button>
+                  <button type="button" role="tab" data-graph-mode="rework" aria-selected="false">Rework</button>
+                </div>
+              </div>
+              <div class="graph-kpis">
+                <div class="gk-cell"><strong id="kpi-delay-days">0d</strong><span>Total delay</span></div>
+                <div class="gk-cell"><strong id="kpi-rework">0</strong><span>Redone tasks</span></div>
+                <div class="gk-cell"><strong id="kpi-overdue">0</strong><span>Overdue open</span></div>
+                <div class="gk-cell"><strong id="kpi-completed">0/0</strong><span>Completed</span></div>
+              </div>
+              <div class="graph-canvas-wrap">
+                <div id="graph-host" class="graph-host"></div>
+                <div id="graph-tooltip" class="viz-tooltip mono-text" hidden></div>
+              </div>
+              <div id="graph-legend" class="graph-legend"></div>
+            </div>
+
+            <!-- Interactive 3D dotted globe with flowing arcs -->
+            <div class="telemetry-pane globe-pane" data-spotlight>
+              <div class="tp-head">
+                <div>
+                  <h3>Live sync topology</h3>
+                  <p class="tp-sub">Anchored to India (Asia/Kolkata IST). Connected systems orbit the local server hub; drag to inspect flowing sync arcs.</p>
+                </div>
+                <span class="mono-muted" id="globe-rev-badge">rev 0</span>
+              </div>
+              <div class="globe-stage">
+                <canvas id="globe-canvas" class="globe-canvas" data-cursor="SPIN" aria-label="Interactive dotted globe showing the local server hub and connected sessions"></canvas>
+                <div id="globe-tooltip" class="viz-tooltip mono-text" hidden></div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Admin System Freshness Console -->
+          <div class="admin-systems" id="admin-systems" data-spotlight>
+            <div class="admin-head">
+              <div>
+                <h3>Connected systems and update status</h3>
+                <p class="tp-sub" id="admin-systems-sub">Compare every live browser tab against the server revision and build stamp.</p>
+              </div>
+              <div class="admin-actions">
+                <span class="mono-muted" id="admin-server-stamp"></span>
+                <button type="button" id="admin-refresh-btn" class="secondary">Refresh status</button>
+                <button type="button" id="admin-sync-all-btn" class="primary" hidden>Push sync to all</button>
+              </div>
+            </div>
+            <p id="admin-locked-note" class="ai-desc" hidden>Sign in with the local administrator account to inspect all connected browser systems and push sync broadcasts.</p>
+            <div id="admin-systems-wrap" class="admin-table-wrap" hidden>
+              <div class="sys-row sys-head" aria-hidden="true">
+                <span>User and device</span>
+                <span>Project</span>
+                <span>Revision</span>
+                <span>Build status</span>
+                <span>Last seen</span>
+                <span></span>
+              </div>
+              <div id="admin-systems-list"></div>
+            </div>
+          </div>
+        </section>
+      </div>
+
+      <!-- WHY RELAY (ARCLIGHT-INSPIRED INDIAN SHOWCASE + NEON TUBE REVEAL) -->
+      <section id="why-relay" class="why-relay" aria-labelledby="neon-heading">
+        <div id="neon-reveal" class="neon-reveal">
+          <div class="neon-fixture" aria-hidden="true">
+            <span class="neon-cap"></span>
+            <span class="neon-tube"></span>
+            <span class="neon-cap"></span>
+          </div>
+          <div class="neon-sheen" aria-hidden="true"></div>
+          <div class="neon-content">
+            <div class="why-head">
+              <h2 id="neon-heading" class="why-title">Built for student teams that finish what they start.</h2>
+              <p class="why-sub">Designed for Indian college squads and hackathon teams running on IST. Every panel below connects to your live local server with zero fabricated numbers.</p>
+            </div>
+
+            <!-- Asymmetric Arclight-inspired interactive Bento grid -->
+            <div class="bento-grid">
+              <article class="bento-card bento-wide" data-spotlight>
+                <div class="bento-preview bento-channels" aria-label="Active workspace projects">
+                  <div class="bc-head">
+                    <span class="mono-text">Your workspaces</span>
+                    <span class="mono-muted" id="bento-proj-count">1 active</span>
+                  </div>
+                  <div id="bento-project-list" class="bc-list"></div>
+                </div>
+                <div class="bento-copy">
+                  <h3>A dedicated board for every project</h3>
+                  <p>Keep your seminar demo, robotics build, or college fest track separated so updates stay with the squad assigned to them.</p>
+                </div>
+              </article>
+
+              <article class="bento-card" data-spotlight>
+                <div class="bento-preview bento-thread" aria-label="Live handoff preview">
+                  <div class="bt-msg">
+                    <span class="bt-avatar">AN</span>
+                    <div class="bt-body">
+                      <strong>Ananya Nair</strong> <span class="mono-muted">09:41 IST</span>
+                      <p>Should we run the auditorium projector check today or Friday morning?</p>
+                    </div>
+                  </div>
+                  <div class="bt-msg">
+                    <span class="bt-avatar bt-av2">KR</span>
+                    <div class="bt-body">
+                      <strong>Karthik Rao</strong> <span class="mono-muted">09:44 IST</span>
+                      <p>Today after lab. Assigning it on Relay with a deadline so nothing slips.</p>
+                    </div>
+                  </div>
+                  <div class="bt-decision mono-text" id="bento-next-pill">Illustrative walkthrough preview</div>
+                </div>
+                <div class="bento-copy">
+                  <h3>Handoffs that stay attached to owners</h3>
+                  <p>Stop scrolling through WhatsApp threads to check who agreed to finish a slide deck. Every task carries one owner, one status, and one IST date.</p>
+                </div>
+              </article>
+
+              <article class="bento-card bento-clickable" id="bento-cmd-card" data-spotlight>
+                <div class="bento-preview bento-search">
+                  <div class="bs-bar">
+                    <span>Jump to any task, squad member, or view</span>
+                    <kbd>Ctrl K</kbd>
+                  </div>
+                  <div class="bs-rows">
+                    <div class="bs-row"><span>Rehearse the demo</span><span class="mono-muted">Task</span></div>
+                    <div class="bs-row"><span>Open Google AI Studio</span><span class="mono-muted">Tool</span></div>
+                    <div class="bs-row"><span>Switch to Timeline (IST)</span><span class="mono-muted">View</span></div>
+                  </div>
+                </div>
+                <div class="bento-copy">
+                  <h3>Find any deliverable in seconds</h3>
+                  <p>Search across tasks, projects, views, and actions with the keyboard palette. Select this card to open it now.</p>
+                </div>
+              </article>
+
+              <article class="bento-card" data-spotlight>
+                <div class="bento-preview bento-security">
+                  <div class="bsec-row"><span>Password hashing</span><span class="mono-text">scrypt N=32768</span></div>
+                  <div class="bsec-row"><span>Session storage</span><span class="mono-text">SHA-256 HttpOnly</span></div>
+                  <div class="bsec-row"><span>Guest isolation</span><span class="mono-text">24-hour sandbox</span></div>
+                  <div class="bsec-row"><span>Conflict guard</span><span class="mono-text">HTTP 409 revision</span></div>
+                  <div class="bsec-row"><span>Gemini AI mode</span><span class="mono-text" id="bento-ai-state">Local draft</span></div>
+                </div>
+                <div class="bento-copy">
+                  <h3>Private by default on loopback</h3>
+                  <p>All accounts, salted hashes, and board files stay strictly on this machine. Optional Gemini calls send only minimal selected fields with storage off.</p>
+                </div>
+              </article>
+            </div>
+          </div>
+        </div>
+
+        <!-- 3-row smooth dual-direction capability marquee -->
+        <div class="marquee-band" aria-label="Built-in Relay capabilities">
+          <div class="marquee-head">
+            <h3>Everything a hackathon squad needs, bundled offline</h3>
+            <p>Zero npm install and zero remote CDN dependencies. Works on unreliable auditorium Wi-Fi across Bengaluru, Hyderabad, Pune, Chennai, Mumbai, and Delhi NCR.</p>
+          </div>
+          <div class="marquee-rows" aria-hidden="true">
+            <div class="marquee-track dir-left">
+              <div class="marquee-seq">
+                <span>Kanban board</span><span>Sortable list</span><span>IST timeline</span><span>Workload bars</span><span>Invite codes</span><span>3D key rack</span><span>Animated vault lock</span><span>Local vault pass</span>
+                <span>Kanban board</span><span>Sortable list</span><span>IST timeline</span><span>Workload bars</span><span>Invite codes</span><span>3D key rack</span><span>Animated vault lock</span><span>Local vault pass</span>
+              </div>
+            </div>
+            <div class="marquee-track dir-right">
+              <div class="marquee-seq">
+                <span>Gemini handoff drafts</span><span>Natural task capture</span><span>Whiteboard image scan</span><span>Readiness brief</span><span>Workload rebalance</span><span>Checklist suggestions</span><span>Payload inspector</span><span>Offline local drafts</span>
+                <span>Gemini handoff drafts</span><span>Natural task capture</span><span>Whiteboard image scan</span><span>Readiness brief</span><span>Workload rebalance</span><span>Checklist suggestions</span><span>Payload inspector</span><span>Offline local drafts</span>
+              </div>
+            </div>
+            <div class="marquee-track dir-left slow">
+              <div class="marquee-seq">
+                <span>Delay and rework graph</span><span>Dotted sync globe</span><span>Live cursor presence</span><span>Admin update console</span><span>SSE multi-tab sync</span><span>Command palette</span><span>Formula-safe CSV</span><span>Redacted JSON</span>
+                <span>Delay and rework graph</span><span>Dotted sync globe</span><span>Live cursor presence</span><span>Admin update console</span><span>SSE multi-tab sync</span><span>Command palette</span><span>Formula-safe CSV</span><span>Redacted JSON</span>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- 3-step Arclight-inspired workflow narrative -->
+        <div class="steps-band">
+          <div class="steps-head">
+            <h3>Up and running in one afternoon</h3>
+            <p>No setup sprint or cloud account required. Bring your college squad in, split deliverables, and show live progress on stage.</p>
+          </div>
+          <div class="steps-grid">
+            <article class="step-card" data-spotlight>
+              <h4>Invite your squad</h4>
+              <p>Create an encrypted account and share your eight-character invite code so teammates join the exact project without seeing unrelated boards.</p>
+              <div class="step-chips mono-text">
+                <span>Asha</span><span>Prashanth</span><span>Dev</span><span>Meera</span>
+              </div>
+              <button type="button" class="secondary step-btn" data-step-action="member">Add a member</button>
+            </article>
+
+            <article class="step-card" data-spotlight>
+              <h4>Organize around the demo</h4>
+              <p>Drop tasks into Pending, Ongoing, or Completed, break big milestones into checklist steps, and catch delays or reopened rework early.</p>
+              <div class="step-chips mono-text">
+                <span>Techfest Bengaluru</span><span>Campus showcase</span><span>IST deadlines</span>
+              </div>
+              <button type="button" class="secondary step-btn" data-step-action="add">Create a task</button>
+            </article>
+
+            <article class="step-card" data-spotlight>
+              <h4>Draft and hand off cleanly</h4>
+              <p>Pick Friendly, Direct, or Check-in tone, inspect the exact fields before sending to Gemini, copy the verified question, and keep every tab synced.</p>
+              <div class="step-chips mono-text">
+                <span>Store: off</span><span>Human review</span><span>One-click copy</span>
+              </div>
+              <button type="button" class="secondary step-btn" data-step-action="ai">Open AI Studio</button>
+            </article>
+          </div>
+        </div>
+      </section>
+
+      <!-- COMMON QUESTIONS -->
+      <section class="faq-section" aria-labelledby="faq-heading">
+        <div class="faq-left">
+          <h2 id="faq-heading">Common questions</h2>
+          <p>How Relay calculates completion, handles concurrent edits, protects sessions, and connects to Google Gemini.</p>
+        </div>
+        <div class="faq-right">
+          <details>
+            <summary>How does progress work?</summary>
+            <p>Progress divides completed tasks by all tasks in the active project and rounds to the nearest whole percent. Ongoing tasks and unchecked or checked subtasks do not change that project percentage. Filters change only the visible items, while the overall total stays unchanged.</p>
+          </details>
+          <details>
+            <summary>Who can see a local board?</summary>
+            <p>Relay stores projects, salted scrypt password hashes, and hashed session tokens in local files inside this server. Each account sees only the projects it created or joined through an invite code. Browser tabs on this same loopback address receive live updates over Server-Sent Events and reject stale writes. Due dates follow Asia/Kolkata time.</p>
+          </details>
+          <details>
+            <summary>What is sent to Gemini?</summary>
+            <p>Nothing leaves your machine until you invoke a handoff or AI Studio action. When a Gemini API key is configured on the server, Relay sends only the minimum selected fields for that action to the Gemini Interactions API with storage turned off, and displays the exact payload fields for inspection. Relay never sends a message to a teammate or modifies tasks automatically.</p>
+          </details>
+          <details>
+            <summary>What happens when internet fails?</summary>
+            <p>Keep the local Node server running on this machine. All Three.js, GSAP, and font assets are bundled locally, so signing in, managing projects, dragging cards, checklist edits, and live sync continue without internet access. Handoffs, task capture, breakdowns, briefs, and rebalance suggestions fall back to clearly labelled local drafts. Image scanning reports unavailable until a live key and connection are present.</p>
+          </details>
+        </div>
+      </section>
+    </main>
+
+    <footer class="site-footer">
+      <div class="footer-monument">
+        <canvas id="footer-particles" class="footer-particles" data-cursor="SCATTER" aria-hidden="true"></canvas>
+        <span class="footer-word-fallback" aria-hidden="true" hidden>RELAY</span>
+      </div>
+      <div class="footer-bar">
+        <p>Relay team task tracker for Challenge 04. Deadlines follow Asia/Kolkata calendar dates.</p>
+        <div class="footer-actions">
+          <button type="button" id="sampleCopy" class="ghost-btn">Create sample copy</button>
+          <button type="button" id="export-csv" class="ghost-btn">Export CSV</button>
+          <button type="button" id="export-json" class="ghost-btn">Export JSON</button>
+          <button type="button" id="shortcuts-btn" class="ghost-btn">Shortcuts</button>
+        </div>
+      </div>
+    </footer>
+  </div>
+
+  <!-- TASK DETAIL DRAWER -->
+  <div id="drawer-backdrop" class="drawer-backdrop" hidden></div>
+
+  <aside id="task-drawer" class="drawer" role="dialog" aria-modal="true" aria-labelledby="td-heading" hidden>
+    <div class="drawer-head">
+      <h2 id="td-heading">Task details</h2>
+      <button type="button" class="ghost-btn drawer-close" data-close-drawer="task-drawer" aria-label="Close task details">Close</button>
+    </div>
+    <div class="drawer-body">
+      <p id="td-problem" class="form-alert" role="alert" hidden></p>
+      <form id="td-form" class="drawer-form" novalidate>
+        <label>
+          <span>Task title</span>
+          <input type="text" name="title" maxlength="100" required>
+        </label>
+        <label>
+          <span>Notes</span>
+          <textarea name="description" rows="3" maxlength="2000" placeholder="Add context, links to local files, or acceptance notes"></textarea>
+        </label>
+        <div class="form-two">
+          <label>
+            <span>Assigned to</span>
+            <select name="owner" required></select>
+          </label>
+          <label>
+            <span>Due date</span>
+            <input type="date" name="due" required>
+          </label>
+        </div>
+        <div class="form-two">
+          <label>
+            <span>Status</span>
+            <select name="status" required></select>
+          </label>
+          <label>
+            <span>Priority</span>
+            <select name="priority" required></select>
+          </label>
+        </div>
+        <div class="drawer-form-actions">
+          <button type="submit" id="td-save" class="primary">Save changes</button>
+          <button type="button" id="td-handoff" class="secondary">Draft handoff</button>
+        </div>
+      </form>
+
+      <div class="drawer-section">
+        <div class="drawer-section-head">
+          <h3>Checklist</h3>
+          <button type="button" id="td-ai-breakdown" class="ghost-btn">Suggest steps</button>
+        </div>
+        <div id="td-subtasks" class="subtask-list"></div>
+        <form id="td-subtask-form" class="inline-add-form">
+          <label class="sr-only" for="td-subtask-input">Add checklist item</label>
+          <input type="text" id="td-subtask-input" maxlength="100" placeholder="Add a checklist item">
+          <button type="submit" class="secondary">Add</button>
+        </form>
+        <div id="td-breakdown-preview" class="ai-preview-box" hidden></div>
+      </div>
+
+      <div class="drawer-section">
+        <h3>Comments</h3>
+        <div id="td-comments" class="comment-list"></div>
+        <form id="td-comment-form" class="inline-add-form">
+          <label class="sr-only" for="td-comment-input">Add comment</label>
+          <input type="text" id="td-comment-input" maxlength="1000" placeholder="Leave an update or blocker">
+          <button type="submit" class="secondary">Post</button>
+        </form>
+      </div>
+
+      <div class="drawer-section danger-zone">
+        <button type="button" id="td-delete-btn" class="danger-outline">Delete task</button>
+        <div id="td-confirm-delete" class="confirm-delete" hidden>
+          <p>Delete this task permanently from the project?</p>
+          <div class="confirm-actions">
+            <button type="button" id="td-keep" class="ghost-btn">Keep task</button>
+            <button type="button" id="td-confirm-remove" class="danger-btn">Confirm delete</button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </aside>
+
+  <!-- GOOGLE AI STUDIO DRAWER -->
+  <button type="button" id="ai-launcher" class="ai-launcher" aria-haspopup="dialog" aria-controls="ai-drawer" hidden>
+    <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+      <path d="M5 5h14a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2h-8l-5 4v-4H5a2 2 0 0 1-2-2V7a2 2 0 0 1 2-2Z"/>
+      <path d="M8 9h8m-8 4h5"/>
+    </svg>
+    <span>Ask AI</span>
+  </button>
+
+  <aside id="ai-drawer" class="drawer drawer-wide" role="dialog" aria-modal="true" aria-labelledby="ai-heading" hidden>
+    <div class="drawer-head">
+      <div>
+        <h2 id="ai-heading">Relay AI</h2>
+        <p id="ai-status-sub" class="drawer-sub">Local analysis</p>
+      </div>
+      <button type="button" class="ai-close drawer-close" data-close-drawer="ai-drawer" aria-label="Close AI Studio">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="m6 6 12 12M18 6 6 18"/></svg>
+      </button>
+    </div>
+    <div class="drawer-body">
+      <div class="seg-tabs ai-tabs" role="tablist" aria-label="AI Studio tools" id="ai-tabs">
+        <button type="button" role="tab" data-ai-tab="chat" aria-selected="true">Analyst</button>
+        <button type="button" role="tab" data-ai-tab="capture" aria-selected="false">Capture</button>
+        <button type="button" role="tab" data-ai-tab="scan" aria-selected="false">Scan image</button>
+        <button type="button" role="tab" data-ai-tab="brief" aria-selected="false">Brief</button>
+        <button type="button" role="tab" data-ai-tab="rebalance" aria-selected="false">Rebalance</button>
+        <button type="button" role="tab" data-ai-tab="settings" aria-selected="false">Settings</button>
+      </div>
+      <div class="ai-control-bar" id="ai-controls">
+        <label>
+          <span>Gemini model</span>
+          <select id="ai-model-select">
+          </select>
+        </label>
+        <div class="ai-control-field" id="ai-effort-field">
+          <span class="field-k">Reasoning effort</span>
+          <div class="ai-effort-group" id="ai-effort-group" role="group" aria-label="Reasoning effort">
+            <button type="button" data-effort="low" aria-pressed="false">Low</button>
+            <button type="button" data-effort="medium" aria-pressed="true">Medium</button>
+            <button type="button" data-effort="high" aria-pressed="false">High</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Data Analyst Side Chat (inline line/bar charts + starter prompts + voice transcript composer) -->
+      <div id="ai-pane-chat" class="ai-pane" role="tabpanel">
+        <div class="ai-prompts" id="ai-prompts" aria-label="Starter prompts">
+          <button type="button" class="ai-prompt-chip" data-prompt="Show workload by member">Workload by member</button>
+          <button type="button" class="ai-prompt-chip" data-prompt="Who has overdue tasks?">Overdue tasks</button>
+          <button type="button" class="ai-prompt-chip" data-prompt="Show delay and rework trend">Delay trend</button>
+          <button type="button" class="ai-prompt-chip" data-prompt="Summarize completion and next handoff">Next handoff</button>
+        </div>
+        <div id="ai-chat-feed" class="ai-chat-feed" aria-live="polite">
+          <div class="ai-bubble">
+            <div class="ai-bubble-meta"><span>Relay analyst</span><span>Grounded in saved tasks</span></div>
+            <p>Ask about workload balance, delays, reopened rework, or completion. Replies include inline bar or line charts built from your live project data.</p>
+          </div>
+        </div>
+        <form id="ai-chat-form" class="ai-voice-composer">
+          <div id="ai-voice-wave" class="ai-wave" hidden aria-hidden="true">
+            <span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span>
+          </div>
+          <p id="ai-voice-transcript" class="ai-transcript" hidden></p>
+          <div class="ai-voice-row">
+            <button type="button" id="ai-chat-mic" class="ai-mic-btn" aria-label="Start voice transcript" aria-pressed="false">
+              <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true">
+                <rect x="9" y="2" width="6" height="12" rx="3"/>
+                <path d="M5 10a7 7 0 0 0 14 0M12 19v3M8 22h8"/>
+              </svg>
+            </button>
+            <label class="sr-only" for="ai-chat-input">Ask the AI data analyst</label>
+            <input type="text" id="ai-chat-input" maxlength="600" placeholder="Ask about workload, delays, or rework..." autocomplete="off">
+            <button type="submit" id="ai-chat-send" class="primary tiny-btn">Send</button>
+          </div>
+        </form>
+      </div>
+
+      <!-- Capture -->
+      <div id="ai-pane-capture" class="ai-pane" role="tabpanel" hidden>
+        <p class="ai-desc">Describe upcoming team work in plain sentences or use voice input. Review and edit every proposed task before adding it to your board.</p>
+        <form id="ai-capture-form" class="drawer-form">
+          <label>
+            <span>Task notes</span>
+            <textarea id="ai-capture-input" rows="4" maxlength="1000" placeholder="Example: Print the Techfest Bengaluru banner by tomorrow for Dev and book the auditorium projector Friday with Ananya"></textarea>
+          </label>
+          <div class="drawer-form-actions">
+            <button type="submit" id="ai-capture-run" class="primary">Extract tasks</button>
+            <button type="button" id="ai-voice-btn" class="secondary" hidden>Dictate</button>
+          </div>
+        </form>
+        <div id="ai-capture-out" class="ai-output"></div>
+      </div>
+
+      <!-- Scan Image -->
+      <div id="ai-pane-scan" class="ai-pane" role="tabpanel" hidden>
+        <p class="ai-desc">Upload a PNG, JPEG, or WebP photo of a whiteboard or handwritten list (maximum 4 MB). Requires a live Gemini API key configured in Settings.</p>
+        <form id="ai-scan-form" class="drawer-form">
+          <label class="file-drop">
+            <span>Choose note or whiteboard image</span>
+            <input type="file" id="ai-scan-file" accept="image/png,image/jpeg,image/webp">
+          </label>
+          <img id="ai-scan-preview" class="scan-preview" alt="Selected note preview" hidden>
+          <button type="submit" id="ai-scan-run" class="primary" disabled>Scan for tasks</button>
+        </form>
+        <div id="ai-scan-out" class="ai-output"></div>
+      </div>
+
+      <!-- Brief -->
+      <div id="ai-pane-brief" class="ai-pane" role="tabpanel" hidden>
+        <p class="ai-desc">Generate a factual readiness brief grounded strictly in this project's saved tasks, deadlines, and workload counts.</p>
+        <button type="button" id="ai-brief-run" class="primary">Generate project brief</button>
+        <div id="ai-brief-out" class="ai-output"></div>
+      </div>
+
+      <!-- Rebalance -->
+      <div id="ai-pane-rebalance" class="ai-pane" role="tabpanel" hidden>
+        <p class="ai-desc">Check whether open tasks are unevenly distributed and review one optional reassignment proposal. Nothing changes until you confirm.</p>
+        <button type="button" id="ai-rebalance-run" class="primary">Check workload balance</button>
+        <div id="ai-rebalance-out" class="ai-output"></div>
+      </div>
+
+      <!-- Settings -->
+      <div id="ai-pane-settings" class="ai-pane" role="tabpanel" hidden>
+        <div class="ai-settings-status">
+          <h3>Gemini connection</h3>
+          <p id="ai-connection-detail" class="ai-desc">Relay can analyse tasks locally.</p>
+        </div>
+        <p id="ai-settings-guest-note" class="ai-desc" hidden>Only the workspace administrator can change this connection.</p>
+        <button type="button" id="ai-settings-back" class="secondary" hidden>Back to Analyst</button>
+        <form id="ai-settings-form" class="drawer-form" novalidate>
+          <label>
+            <span>Gemini API key</span>
+            <input type="password" id="ai-key-input" autocomplete="off" placeholder="Paste key from Google AI Studio">
+          </label>
+          <label>
+            <span>Default model</span>
+            <select id="ai-default-model-input"></select>
+          </label>
+          <div class="drawer-form-actions">
+            <button type="submit" id="ai-key-save" class="primary">Save settings</button>
+            <button type="button" id="ai-key-test" class="secondary">Test connection</button>
+          </div>
+        </form>
+        <p id="ai-settings-msg" class="ai-settings-msg" role="status" aria-live="polite"></p>
+      </div>
+
+      <details id="ai-last-payload-wrap" class="payload-details" hidden>
+        <summary>Inspect request data</summary>
+        <pre id="ai-last-payload"></pre>
+      </details>
+    </div>
+  </aside>
+
+  <!-- PROFILE & SECURITY DRAWER -->
+  <aside id="profile-drawer" class="drawer" role="dialog" aria-modal="true" aria-labelledby="prof-heading" hidden>
+    <div class="drawer-head">
+      <h2 id="prof-heading">Profile and security</h2>
+      <button type="button" class="ghost-btn drawer-close" data-close-drawer="profile-drawer" aria-label="Close profile drawer">Close</button>
+    </div>
+    <div class="drawer-body">
+      <p id="prof-msg" class="form-alert" role="status" hidden></p>
+      <div class="prof-badge-row">
+        <span id="prof-avatar-lg" class="avatar-lg">GR</span>
+        <div>
+          <strong id="prof-email" class="mono-text"></strong>
+          <p id="prof-kind" class="drawer-sub"></p>
+        </div>
+      </div>
+
+      <form id="prof-form" class="drawer-form" novalidate>
+        <label>
+          <span>Display name</span>
+          <input type="text" name="name" maxlength="36" required>
+        </label>
+        <label>
+          <span>Team role</span>
+          <input type="text" name="role" maxlength="40" placeholder="Frontend lead, Bengaluru">
+        </label>
+        <div class="swatch-group">
+          <span class="field-label">Badge color</span>
+          <div id="prof-swatches" class="swatches"></div>
+        </div>
+        <button type="submit" class="primary">Update profile</button>
+      </form>
+
+      <div id="prof-pwd-section" class="drawer-section">
+        <h3>Change password</h3>
+        <form id="prof-pwd-form" class="drawer-form" novalidate>
+          <label>
+            <span>Current password</span>
+            <input type="password" name="currentPassword" autocomplete="current-password" required>
+          </label>
+          <label>
+            <span>New password</span>
+            <input type="password" name="newPassword" autocomplete="new-password" minlength="8" maxlength="128" required>
+          </label>
+          <button type="submit" class="secondary">Update password</button>
+        </form>
+      </div>
+
+      <div class="drawer-section">
+        <h3>Active sessions</h3>
+        <div id="prof-sessions" class="session-list"></div>
+      </div>
+
+      <div class="drawer-section danger-zone" id="prof-project-danger" hidden>
+        <button type="button" id="prof-del-proj" class="danger-outline">Delete current project</button>
+        <div id="prof-del-confirm" class="confirm-delete" hidden>
+          <p>Delete this entire project and all of its tasks permanently?</p>
+          <div class="confirm-actions">
+            <button type="button" id="prof-del-keep" class="ghost-btn">Keep project</button>
+            <button type="button" id="prof-del-yes" class="danger-btn">Confirm delete</button>
+          </div>
+        </div>
+      </div>
+
+      <div class="drawer-section">
+        <button type="button" id="logout-btn" class="secondary full-btn">Sign out</button>
+      </div>
+    </div>
+  </aside>
+
+  <!-- QUICK ACTION DIALOG -->
+  <dialog id="modal" aria-labelledby="heading">
+    <form id="form" novalidate>
+      <h2 id="heading"></h2>
+      <div id="fields"></div>
+      <p role="alert" id="problem" class="form-alert" hidden></p>
+      <div class="modal-controls">
+        <span class="space"></span>
+        <button type="button" id="cancel" class="ghost-btn">Cancel</button>
+        <button type="submit" id="save" class="primary">Save</button>
+      </div>
+    </form>
+  </dialog>
+
+  <!-- COMMAND PALETTE -->
+  <dialog id="cmd-palette" class="cmd-dialog" aria-label="Command palette">
+    <div class="cmd-box">
+      <div class="cmd-search-bar">
+        <svg class="cmd-search-icon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" aria-hidden="true">
+          <circle cx="11" cy="11" r="7"/>
+          <path d="M20 20l-3.5-3.5"/>
+        </svg>
+        <input type="search" id="cmd-input" placeholder="Jump to a task, project, or action..." autocomplete="off">
+        <kbd class="cmd-esc-kbd">ESC</kbd>
+      </div>
+      <div id="cmd-results" class="cmd-results" role="listbox"></div>
+      <div class="cmd-footer">
+        <span>Use Up and Down keys to move</span>
+        <span>Press Enter to open</span>
+      </div>
+    </div>
+  </dialog>
+</body>
+</html>
