@@ -175,6 +175,7 @@
   transition: background-color 150ms ease;
 }
 .hl-nav-signin:hover { background: rgba(255, 255, 255, 0.1); }
+:root[data-hosted-demo] #public-header [data-open-auth] { display: none; }
 .hl-nav-cta {
   position: relative;
   overflow: hidden;

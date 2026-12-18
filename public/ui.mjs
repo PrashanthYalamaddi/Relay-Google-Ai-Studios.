@@ -40,6 +40,7 @@ const PRIO_RANK = { High: 0, Normal: 1, Low: 2 }
 
 let currentUser = null
 let googleClientId = null
+let hostedDemo = false
 let googleSignInObserver = null
 let googleButtonWidth = 0
 let googleButtonTheme = ''
@@ -454,6 +455,7 @@ function showHomeLanding(useCurtain = false, { pushRoute = true, replaceRoute = 
 }
 
 function openAuthVault(mode = 'signin', { pushRoute = true, replaceRoute = false, useCurtain = true } = {}) {
+  if (hostedDemo) mode = 'guest'
   if (mode !== 'guest') guestShouldAddTask = false
   if (pushRoute) navigateRoute('/login', { replace: replaceRoute, authMode: mode })
   const reveal = () => {
@@ -558,7 +560,9 @@ function wireHomeEvents() {
 // Auth Vault
 function renderAuthVault() {
   vaultGlobe?.setView('india')
-  $('vault-guest-note').textContent = currentUser?.isGuest
+  $('vault-guest-note').textContent = hostedDemo
+    ? 'Explore the sample board here. Demo changes may expire.'
+    : currentUser?.isGuest
     ? 'Return to your private sample board.'
     : currentUser
       ? 'Switch from your signed-in account to a private sample board.'
@@ -840,7 +844,7 @@ function disconnectSse() {
 
 function connectSse() {
   disconnectSse()
-  if (!currentUser) return
+  if (!currentUser || hostedDemo) return
   try {
     const qs = new URLSearchParams({
       clientId,
@@ -2655,6 +2659,8 @@ async function boot() {
   const initialPath = location.pathname.replace(/\/+$/, '') || '/'
   try {
     const me = await api('auth/me')
+    hostedDemo = Boolean(me.hostedDemo)
+    if (hostedDemo) document.documentElement.dataset.hostedDemo = ''
     googleClientId = me.googleClientId || null
     if (me.user) {
       await completeSignIn(me.user, false, false, { initialPath, replaceRoute: true })

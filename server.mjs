@@ -198,6 +198,7 @@ function createRateLimiter(limit, windowMs = 60000) {
 export async function start({
   port = 5173,
   folder = join(root, '.local'),
+  hostedDemo = false,
   envPath = join(root, '.env'),
   ai = handoff,
   aiTransport = fetch,
@@ -429,25 +430,32 @@ export async function start({
 
     function json(data, status = 200, extraHeaders = {}) {
       if (res.headersSent) return
+      if (hostedDemo && extraHeaders['Set-Cookie']) extraHeaders['Set-Cookie'] += '; Secure'
       res.writeHead(status, { 'Content-Type': 'application/json; charset=utf-8', ...extraHeaders })
       res.end(JSON.stringify(data))
     }
 
     try {
       const host = req.headers.host
-      const local = server.address().port
-      check(host === '127.0.0.1:' + local || host === 'localhost:' + local, 'Local requests only.', 403)
+      if (!hostedDemo) {
+        const local = server.address().port
+        check(host === '127.0.0.1:' + local || host === 'localhost:' + local, 'Local requests only.', 403)
+      }
+      const origin = `${hostedDemo ? 'https' : 'http'}://${host}`
       if (req.headers.origin) {
-        check(req.headers.origin === 'http://' + host, 'Open the preview directly.', 403)
+        check(req.headers.origin === origin, 'Open the preview directly.', 403)
       }
       const sfs = req.headers['sec-fetch-site']
       if (sfs && req.method !== 'GET') {
         check(sfs === 'same-origin' || sfs === 'none', 'Cross-site requests are not permitted.', 403)
       }
 
-      const url = new URL(req.url, 'http://' + host)
+      const url = new URL(req.url, origin)
       const path = url.pathname
       const remoteKey = req.socket.remoteAddress || '127.0.0.1'
+      if (hostedDemo && path.startsWith('/api/auth/')) {
+        check(['/api/auth/me', '/api/auth/guest', '/api/auth/logout', '/api/auth/sessions'].includes(path), 'Use Guest access on this demo.', 403)
+      }
       const ua = req.headers['user-agent'] || ''
 
       if (req.method === 'GET') {
@@ -467,7 +475,8 @@ export async function start({
           const resolved = auth.resolveSession(req.headers.cookie)
           return json({
             user: resolved ? publicUser(resolved.user) : null,
-            googleClientId: process.env.GOOGLE_CLIENT_ID || null
+            googleClientId: hostedDemo ? null : process.env.GOOGLE_CLIENT_ID || null,
+            hostedDemo
           })
         }
 
@@ -537,6 +546,7 @@ export async function start({
         }
 
         if (path === '/api/events') {
+          if (hostedDemo) return res.writeHead(204).end()
           const { user, session, tokenHash } = requireSession(req)
           res.writeHead(200, {
             'Content-Type': 'text/event-stream; charset=utf-8',
@@ -948,6 +958,8 @@ export async function start({
     for (const c of [...streams]) closeStream(c)
     releaseLock()
   })
+
+  if (hostedDemo) return { handler: server.listeners('request')[0] }
 
   return new Promise((resolve, reject) => {
     let retry = 0

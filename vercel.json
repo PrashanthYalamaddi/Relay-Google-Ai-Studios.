@@ -1,0 +1,14 @@
+{
+  "$schema": "https://openapi.vercel.sh/vercel.json",
+  "outputDirectory": "public",
+  "functions": {
+    "api/relay.mjs": { "includeFiles": "{handoff.txt,public/**}", "maxDuration": 30 }
+  },
+  "rewrites": [
+    { "source": "/api/:path*", "destination": "/api/relay?__relay_path=api/:path*" },
+    { "source": "/domain.mjs", "destination": "/api/relay?__relay_path=domain.mjs" },
+    { "source": "/login", "destination": "/index.html" },
+    { "source": "/auth", "destination": "/index.html" },
+    { "source": "/board", "destination": "/index.html" }
+  ]
+}
